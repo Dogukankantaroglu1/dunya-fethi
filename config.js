@@ -1,7 +1,6 @@
-// Supabase projenizin bilgileri (Project Settings > API).
-// "anon public" anahtarı herkese açık olacak şekilde tasarlanmıştır, buraya yazmak güvenlidir.
-// service_role anahtarını ASLA buraya yazmayın.
+// Supabase project settings (Project Settings > API Keys).
+// The anon / publishable key is designed to be public. NEVER put the service_role / secret key here.
 window.DF_CONFIG = {
-  url: '',   // örnek: 'https://abcdefgh.supabase.co'
-  key: ''    // anon public anahtarı
+  url: 'https://idcspiexviwxpagnryje.supabase.co',
+  key: 'sb_publishable_XSp3loQkKm7OwYRZF9f82g_4vhBFdYc'
 };

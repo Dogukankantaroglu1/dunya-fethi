@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dünya Fethi</title>
-<meta name="claude:search" content="Dünya Fethi: 1999 siyasi dünya haritası üzerinde günlük oylamalı bir fetih oyunu prototipi. Her gün oyuncular hangi ülkenin hangi komşusunu işgal edeceğine oy verir, kazanan imparatorluk komşusunu yutar ve harita renk değiştirir; sonunda tek imparatorluk kalır. Risk benzeri renkli harita, oy paneli, imparatorluk sıralaması ve savaş kroniği içerir.">
+<title>World Conquest</title>
+<meta name="claude:search" content="World Conquest: a daily voting conquest game prototype on the 1999 political world map. Every day players vote on which country should invade which neighbor; the winning empire swallows it and the map changes color, while swallowed countries can rebel; in the end one empire remains. Minimal pastel map with a vote panel, rebellion votes, rankings, a chronicle, a shareable map of the day and a ticker of real 1999 events.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -75,7 +75,7 @@ aside{background:var(--card);border-radius:24px;box-shadow:var(--sh);display:fle
 .c .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .c .top b{font-size:15px;font-weight:600}
 .c .top span{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);white-space:nowrap}
-.c.me .top b::after{content:' · senin oyun';color:var(--blue);font-weight:500}
+.c.me .top b::after{content:' · your vote';color:var(--blue);font-weight:500}
 .bar{height:6px;border-radius:99px;background:var(--fill);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:0;margin-right:6px}
@@ -98,43 +98,49 @@ a.share{display:flex;align-items:center;justify-content:center;min-height:44px;b
 .warn{background:var(--fill);border-radius:14px;padding:14px;font-size:15px}
 @media(max-width:900px){body{display:block}main{grid-template-columns:1fr;padding:8px 12px 16px}#mapwrap{height:56vh;min-height:330px;border-radius:20px}aside{border-radius:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.tabs button{font-size:13px;padding:0 7px}
+img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin-top:6px}
+.log .reb{display:block;margin-top:4px;color:var(--red);font-size:14px;font-weight:500}
+.news{display:flex;align-items:center;gap:12px;margin:8px max(20px,2.4vw) 0;padding:10px 16px;background:var(--card);border-radius:14px;box-shadow:var(--sh);font-size:15px;min-height:44px}
+.news .yr{flex:none;font-weight:700;font-size:13px;color:var(--bg);background:var(--ink);border-radius:999px;padding:2px 10px}
+#newsTxt{transition:opacity .45s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#newsTxt b{font-weight:600}
+#newsTxt.fade{opacity:0}
+@media(max-width:900px){.news{margin:8px 12px 0}#newsTxt{white-space:normal}}
 </style>
 </head>
 <body>
 <header>
- <div><h1>Dünya Fethi</h1><p>Her gün herkes oy verir: bugün kim kimi işgal etsin? Kazanan komşusunu yutar. Sonunda tek imparatorluk kalır.</p></div>
- <div class="kpis"><div><b id="kDay">1</b><small>Gün</small></div><div><b id="kLeft">190</b><small>Kalan imparatorluk</small></div><div><b id="kTop">–</b><small>En büyük</small></div></div>
+ <div><h1>World Conquest</h1><p>Every day, everyone votes: who should invade whom today? The winner swallows its neighbor. In the end, one empire remains.</p></div>
+ <div class="kpis"><div><b id="kDay">1</b><small>Day</small></div><div><b id="kLeft">190</b><small>Empires left</small></div><div><b id="kTop">–</b><small>Largest</small></div></div>
 </header>
+<div class="news" aria-live="polite"><span class="yr">1999</span><span id="newsTxt"></span></div>
 <main>
- <div id="mapwrap"><svg id="map" role="img" aria-label="1999 dünya haritası, imparatorluk renkleriyle"></svg>
+ <div id="mapwrap"><svg id="map" role="img" aria-label="1999 world map colored by empire"></svg>
   <div id="toast" role="status" aria-live="polite"></div><div id="tip"></div>
-  <div id="hint">Harita yükleniyor…</div>
-  <div class="zoom"><button id="zin" aria-label="Yakınlaştır">+</button><button id="zout" aria-label="Uzaklaştır">−</button></div>
+  <div id="hint">Loading map…</div>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
  </div>
  <aside>
   <div class="tabs" role="tablist">
-   <button data-t="vote" role="tab">Bugünün oyu</button><button data-t="emp" role="tab">İmparatorluklar</button><button data-t="log" role="tab">Kronik</button><button data-t="rules" role="tab">Kurallar</button>
+   <button data-t="vote" role="tab">Vote</button><button data-t="card" role="tab">Daily map</button><button data-t="emp" role="tab">Rankings</button><button data-t="log" role="tab">Chronicle</button><button data-t="rules" role="tab">Rules</button>
   </div>
   <div id="pane"></div>
  </aside>
 </main>
 <template id="rules">
- <h2>Kurallar</h2>
+ <h2>Rules</h2>
  <ol class="as">
-  <li>Her gün herkesin <b>1 oyu</b> var: bir saldıran ve onun komşusu olan bir hedef seçersin. Gün bitene kadar oyunu değiştirebilirsin.</li>
-  <li>Gün sonunda en çok oy alan işgal gerçekleşir. Eşitlikte kura çekilir.</li>
-  <li>Kazanan, hedef imparatorluğun <b>tüm topraklarını</b> yutar ve topraklar onun rengine boyanır.</li>
-  <li>Komşuluk kara sınırıyla belirlenir. Adalar ve tek komşulu ülkeler en yakın ülkelere deniz yoluyla bağlıdır.</li>
-  <li>Bağlı topraklar (Grönland, Porto Riko vb.) ve tartışmalı bölgeler oyun dışıdır, gri kalır.</li>
-  <li>Tek imparatorluk kalınca oyun biter.</li>
+  <li>Everyone gets <b>1 vote a day</b>: pick an attacker and one of its neighbors as the target. You can change your vote until the day ends.</li>
+  <li>At the end of the day the most-voted invasion happens. Ties are decided by lot.</li>
+  <li>The winner swallows <b>all the territory</b> of the target empire, and the map takes on its color.</li>
+  <li><b>Rebellion:</b> you also get a second daily vote. A swallowed country wins back its independence if at least 25% of the day's voters back it. At most one rebellion succeeds per day.</li>
+  <li>Neighbors share a land border. Islands and countries with a single neighbor are linked by sea to the nearest countries.</li>
+  <li>Dependent territories (Greenland, Puerto Rico and others) and disputed areas are not in play and stay gray.</li>
+  <li>One conquest a day. The game ends when a single empire is left.</li>
  </ol>
- <h3>Prototip varsayımları</h3>
- <ol class="as">
-  <li><b>Karar:</b> hedefin tamamı yutulur.</li>
-  <li><b>Karar:</b> günde 1 fetih. 190 devletle oyun yaklaşık 189 gün (6 ay) sürer.</li>
-  <li><b>Varsayım:</b> deniz bağlantıları otomatik (en yakın ülkeler); elle düzeltilebilir.</li>
-  <li>Bu prototipte diğer oyuncular <b>sanaldır</b> ve her şey yalnızca senin tarayıcında saklanır. Gerçek sürüm için ortak bir sunucu ve hesap sistemi gerekir.</li>
- </ol>
+ <h3>About this demo</h3>
+ <p class="note">In this demo the other players are <b>simulated</b> and everything is saved only in your browser. You can close the day yourself or fast-forward. The real version uses Google sign-in and a shared server.</p>
 </template>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -142,18 +148,44 @@ a.share{display:flex;align-items:center;justify-content:center;min-height:44px;b
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>n.toLocaleString('tr-TR');
+const fmt=n=>n.toLocaleString('en-US');
 const PAL=['#9cc3ea','#f5bd8f','#a9d6a3','#cdb6e6','#f3a8a3','#f4d781','#94d4cb','#e7b3d1','#c3cf8c','#b5bde8'];
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 const rng=seed=>{let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
-const KEY='dunya-fethi-v1';
+const KEY='world-conquest-en-v1';
+// "Map of the day" share image (1200x675, X/Twitter size)
+function makeCard(o){
+ const W=1200,H=675,cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
+ const x=cv.getContext('2d');x.scale(2,2);
+ const F='-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif';
+ x.fillStyle='#f5f5f7';x.fillRect(0,0,W,H);
+ x.fillStyle='#1d1d1f';x.font=`700 54px ${F}`;x.fillText('World Conquest',48,92);
+ x.fillStyle='#6e6e73';x.font=`500 24px ${F}`;x.fillText(o.sub,50,128);
+ x.textAlign='right';x.fillStyle='#1d1d1f';x.font=`700 46px ${F}`;x.fillText(String(o.left),W-48,86);
+ x.fillStyle='#6e6e73';x.font=`500 18px ${F}`;x.fillText('empires left',W-48,114);x.textAlign='left';
+ const proj=d3.geoNaturalEarth1().fitExtent([[40,148],[W-40,H-(o.url?118:92)]],{type:'Sphere'});const p=d3.geoPath(proj,x);
+ x.beginPath();p({type:'Sphere'});x.fillStyle='#e3eaf1';x.fill();
+ for(const f of o.feats){x.beginPath();p(f);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='#ffffff';x.lineWidth=.4;x.stroke()}
+ x.beginPath();p(o.mesh);x.strokeStyle='rgba(29,29,31,.5)';x.lineWidth=.9;x.lineJoin='round';x.stroke();
+ for(const f of o.dots){const [a,b]=proj(d3.geoCentroid(f));x.beginPath();x.arc(a,b,2.4,0,7);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='#fff';x.lineWidth=.8;x.stroke()}
+ if(o.hi){x.beginPath();p(o.hi);x.strokeStyle='#ff3b30';x.lineWidth=2.2;x.stroke()}
+ x.textAlign='center';x.font=`600 13px ${F}`;
+ for(const l of o.labels){const [a,b]=proj(l.c);x.strokeStyle='rgba(245,245,247,.9)';x.lineWidth=3.5;x.strokeText(l.e,a,b);x.fillStyle='#1d1d1f';x.fillText(l.e,a,b)}
+ x.textAlign='left';x.font=`600 21px ${F}`;x.fillStyle='#1d1d1f';
+ const mw=W-96,ws=o.line.split(' '),ls=[''];
+ for(const w of ws){const t=(ls[ls.length-1]+' '+w).trim();if(x.measureText(t).width>mw&&ls[ls.length-1]){if(ls.length===2){ls[1]+='…';break}ls.push(w)}else ls[ls.length-1]=t}
+ ls.forEach((l,i)=>x.fillText(l,48,H-(o.url?62:40)+(i-(ls.length-1))*28));
+ if(o.url){x.fillStyle='#0071e3';x.font=`600 18px ${F}`;x.fillText(o.url,48,H-28)}
+ return cv;
+}
+
 
 let topo,geoms,feats=[],byN={},adj={},area={},play=[],path,svg,gMap,zoom,dots,kNow=1,S,timer=null;
 
 const owner=n=>S.own[n]||n;
 const terrs=e=>play.filter(n=>owner(n)===e);
 const empires=()=>{const m={};for(const n of play){const o=owner(n);(m[o]=m[o]||[]).push(n)}return m};
-const nbE=e=>{const s=new Set();for(const n of terrs(e))for(const m of adj[n]){const o=owner(m);if(o!==e)s.add(o)}return [...s].sort((a,b)=>a.localeCompare(b,'tr'))};
+const nbE=e=>{const s=new Set();for(const n of terrs(e))for(const m of adj[n]){const o=owner(m);if(o!==e)s.add(o)}return [...s].sort((a,b)=>a.localeCompare(b,'en'))};
 const eArea=ts=>ts.reduce((s,n)=>s+area[n],0);
 const totalArea=()=>play.reduce((s,n)=>s+area[n],0);
 const col=e=>PAL[S.col[e]??0];
@@ -165,7 +197,7 @@ function fresh(){
 function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}return s&&s.v===1?s:null}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
-// renk: komşu imparatorluklar farklı renk
+// colors: neighboring empires differ
 function colorAll(){
  const em=Object.keys(empires()).sort((a,b)=>nbE(b).length-nbE(a).length);
  for(const e of em){const used=new Set(nbE(e).map(x=>S.col[x]).filter(x=>x!=null));let c=hash(e)%PAL.length;for(let k=0;k<PAL.length&&used.has(c);k++)c=(c+1)%PAL.length;S.col[e]=c}
@@ -174,7 +206,7 @@ function fixColors(e){
  for(const o of nbE(e)){if(S.col[o]!==S.col[e])continue;const used=new Set(nbE(o).map(x=>S.col[x]));let c=S.col[o];for(let k=0;k<PAL.length&&used.has(c);k++)c=(c+1)%PAL.length;S.col[o]=c}
 }
 
-// günün gündemi (sanal oyuncular)
+// today's agenda (simulated players)
 function genCand(){
  const r=rng(hash(S.seed+'|'+S.day));
  const em=empires(),names=Object.keys(em);
@@ -184,7 +216,18 @@ function genCand(){
  for(let k=0;k<K;k++){const tot=pairs.reduce((s,p)=>s+p[2],0);let x=r()*tot,i=0;for(;i<pairs.length-1&&(x-=pairs[i][2])>0;i++);pick.push(pairs.splice(i,1)[0])}
  const w=pick.map((_,i)=>Math.pow(r(),1.6)+0.05/(i+1));const ws=w.reduce((a,b)=>a+b,0);
  S.cand=pick.map((p,i)=>({a:p[0],t:p[1],v:Math.round(S.bots*w[i]/ws)}));
+ // rebellion: some simulated players back swallowed countries
+ const occ=play.filter(n=>owner(n)!==n);S.rcand=[];
+ for(let k=0;k<Math.min(3,occ.length);k++){const t=occ.splice(Math.floor(r()*occ.length),1)[0];S.rcand.push({t,v:Math.round(S.bots*Math.pow(r(),1.4)*0.32)})}
 }
+const REBEL=0.25;
+function rtally(){
+ const l=(S.rcand||[]).filter(c=>owner(c.t)!==c.t).map(c=>({...c,me:false}));
+ if(S.myR&&owner(S.myR)!==S.myR){let f=l.find(c=>c.t===S.myR);if(!f){f={t:S.myR,v:0};l.push(f)}f.v++;f.me=true}
+ const voters=S.bots+(S.my||S.myR?1:0);
+ return {l:l.sort((x,y)=>y.v-x.v),need:Math.max(1,Math.ceil(voters*REBEL))};
+}
+const evText=g=>(g.a?`${g.a} swallowed ${g.t}.`:'A day of peace.')+(g.r?` ${g.r} rebelled against ${g.rfrom} and won its independence.`:'');
 function tally(){
  const l=S.cand.map(c=>({...c,me:false}));
  if(S.my){let f=l.find(c=>c.a===S.my.a&&c.t===S.my.t);if(!f){f={a:S.my.a,t:S.my.t,v:0};l.push(f)}f.v++;f.me=true}
@@ -199,11 +242,14 @@ function endDay(quiet){
  const lost=em[w.t];
  for(const n of lost)S.own[n]=w.a;
  delete S.col[w.t];fixColors(w.a);
- S.log.unshift({d:S.day,a:w.a,t:w.t,v:w.v,tot,n:lost.length,tie:top.length>1,me:!!(S.my&&S.my.a===w.a&&S.my.t===w.t)});
- S.day++;S.my=null;S.pickA=S.pickT=null;genCand();save();
+ const ent={d:S.day,a:w.a,t:w.t,v:w.v,tot,n:lost.length,tie:top.length>1,me:!!(S.my&&S.my.a===w.a&&S.my.t===w.t)};
+ if(Object.keys(empires()).length>1){const R=rtally(),x=R.l[0];
+  if(x&&x.v>=R.need){ent.r=x.t;ent.rfrom=owner(x.t);ent.rv=x.v;S.own[x.t]=x.t;const used=new Set(nbE(x.t).map(e=>S.col[e]));let c=hash(x.t)%PAL.length;for(let k=0;k<PAL.length&&used.has(c);k++)c=(c+1)%PAL.length;S.col[x.t]=c;lost.push(x.t)}}
+ S.log.unshift(ent);
+ S.day++;S.my=null;S.myR=null;S.pickA=S.pickT=null;genCand();save();
  paint(quiet?null:lost);render();
  const left=Object.keys(empires()).length;
- toast(left===1?`${w.a} dünyayı fethetti!`:`Gün ${S.day-1}: ${w.a}, ${w.t} topraklarını yuttu${lost.length>1?` (${lost.length} ülke)`:''}`,quiet?600:2600);
+ toast(left===1?`${w.a} conquered the world!`:`Day ${S.day-1}: `+evText(ent),quiet?600:3200);
  if(left===1&&timer){clearInterval(timer);timer=null;render()}
 }
 let tt;function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),ms)}
@@ -220,7 +266,7 @@ function paint(flash){
  const ov=(e,cls)=>{const g=terrs(e).map(n=>byN[n].g);return path(topojson.merge(topo,g))};
  gMap.select('.ov-a').attr('d',S.pickA?ov(S.pickA):null);
  gMap.select('.ov-t').attr('d',S.pickT?ov(S.pickT):null);
- // etiketler: 3+ ülkeli imparatorluklar
+ // labels: empires with 3+ countries
  const em=empires();
  const L=Object.entries(em).filter(([,t])=>t.length>=3).map(([e,t])=>{const big=t.reduce((a,b)=>area[a]>area[b]?a:b);const [x,y]=path.centroid(byN[big]);return {e,x,y}});
  gMap.select('.lbls').selectAll('text').data(L,d=>d.e).join('text').attr('class','lbl').attr('x',d=>d.x).attr('y',d=>d.y).style('font-size',11/Math.sqrt(kNow)+'px').text(d=>d.e);
@@ -231,7 +277,7 @@ function kpis(){
  const top=ks.reduce((a,b)=>em[a].length>=em[b].length?a:b);
  $('#kDay').textContent=S.day;$('#kLeft').textContent=ks.length;
  $('#kTop').textContent=em[top].length>1?`${top} · ${em[top].length}`:'–';
- $('#hint').textContent=S.pickA?(S.pickT?`${S.pickA} → ${S.pickT}. Panelden oyunu onayla.`:`${S.pickA} seçildi. Şimdi parlayan komşulardan hedefi seç.`):'Saldıranı seçmek için haritada bir ülkeye dokun.';
+ $('#hint').textContent=S.pickA?(S.pickT?`${S.pickA} → ${S.pickT}. Confirm your vote in the panel.`:`${S.pickA} selected. Now pick a highlighted neighbor as the target.`):'Tap a country on the map to choose the attacker.';
 }
 function clickTerr(n){
  if(timer||Object.keys(empires()).length<2)return;
@@ -247,56 +293,91 @@ function render(){
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
  const P=$('#pane'),em=empires(),ks=Object.keys(em);
  if(S.tab==='rules'){P.innerHTML=$('#rules').innerHTML;return}
+ if(S.tab==='card'){renderCard(P);return}
  if(S.tab==='emp'){
   const TA=totalArea();
   const l=ks.sort((a,b)=>em[b].length-em[a].length||eArea(em[b])-eArea(em[a]));
-  P.innerHTML=`<h2>İmparatorluklar</h2><p class="note">${ks.length} imparatorluk ayakta. Ülke sayısına göre sıralı; yüzde, kara alanından payı.</p>
-  <div class="lb">${l.slice(0,40).map((e,i)=>`<div><em>${i+1}.</em><span><i class="sw" style="background:${col(e)}"></i>${esc(e)}</span><em>${em[e].length} ülke · %${(eArea(em[e])/TA*100).toFixed(1)}</em></div>`).join('')}</div>${l.length>40?`<p class="note">ve ${l.length-40} tek başına devlet daha.</p>`:''}`;
+  P.innerHTML=`<h2>Rankings</h2><p class="note">${ks.length} empires still standing, ranked by number of countries. The percentage is their share of the world's land.</p>
+  <div class="lb">${l.slice(0,40).map((e,i)=>`<div><em>${i+1}.</em><span><i class="sw" style="background:${col(e)}"></i>${esc(e)}</span><em>${em[e].length} ${em[e].length>1?'countries':'country'} · ${(eArea(em[e])/TA*100).toFixed(1)}%</em></div>`).join('')}</div>${l.length>40?`<p class="note">and ${l.length-40} more independent states.</p>`:''}`;
   return;
  }
  if(S.tab==='log'){
-  P.innerHTML=`<h2>Kronik</h2>`+(S.log.length?`<div class="log">${S.log.map(g=>`<p><b>Gün ${g.d}:</b> ${esc(g.a)}, ${esc(g.t)}${g.n>1?` (${g.n} ülke)`:''} topraklarını yuttu.<small>${fmt(g.v)} / ${fmt(g.tot)} oy${g.tot?` · %${Math.round(g.v/g.tot*100)}`:''}${g.tie?' · eşitlik, kura':''}${g.me?' · senin oyun kazandı':''}</small></p>`).join('')}</div>`:'<p class="note">Henüz fetih yok. İlk oylama bugün kapanacak.</p>');
+  P.innerHTML=`<h2>Chronicle</h2>`+(S.log.length?`<div class="log">${S.log.map(g=>`<p><b>Day ${g.d}:</b> ${esc(g.a)} swallowed ${esc(g.t)}${g.n>1?` (${g.n} countries)`:''}.<small>${fmt(g.v)} of ${fmt(g.tot)} votes${g.tot?` · ${Math.round(g.v/g.tot*100)}%`:''}${g.tie?' · tie, decided by lot':''}${g.me?' · your vote won':''}</small>${g.r?`<span class="reb">Rebellion: ${esc(g.r)} broke free from ${esc(g.rfrom)} (${fmt(g.rv)} votes).</span>`:''}</p>`).join('')}</div>`:'<p class="note">No conquests yet. Close the first vote to begin.</p>');
   return;
  }
  if(ks.length===1){
-  P.innerHTML=`<div class="win"><h2>${esc(ks[0])} dünyayı fethetti</h2><p>${S.day-1} günde ${play.length} devletin hepsi tek bayrak altında.</p></div><button class="btn red wide" id="reset">Yeni oyun başlat</button>`;
+  P.innerHTML=`<div class="win"><h2>${esc(ks[0])} conquered the world</h2><p>All ${play.length} states under one flag after ${S.day-1} days.</p></div><button class="btn red wide" id="reset">Start a new game</button>`;
   return;
  }
  const l=tally(),tot=l.reduce((s,c)=>s+c.v,0),max=Math.max(1,...l.map(c=>c.v));
  const A=S.pickA,tg=A?nbE(A):[];
  const opts=(list,v,ph)=>`<option value="">${ph}</option>`+list.map(e=>`<option ${e===v?'selected':''} value="${esc(e)}">${esc(e)}${em[e].length>1?` (${em[e].length})`:''}</option>`).join('');
- P.innerHTML=`<h2>Bugün kim kimi işgal etsin?</h2><p class="note">Gün ${S.day}. Haritadan veya listeden seç; gün bitene kadar oyunu değiştirebilirsin.</p>
- <div class="pick"><label>Saldıran<select id="sA">${opts([...ks].sort((a,b)=>a.localeCompare(b,'tr')),A,'Seç…')}</select></label><span class="arr">→</span>
- <label>Hedef<select id="sT" ${A?'':'disabled'}>${opts(tg,S.pickT,A?'Komşu seç…':'Önce saldıran')}</select></label></div>
- <button class="btn red wide" id="vote" ${A&&S.pickT?'':'disabled'}>${S.my?'Oyumu değiştir':'Oyumu ver'}</button>
- ${S.my?`<div class="mine">Oyun: <b>${esc(S.my.a)} → ${esc(S.my.t)}</b></div>`:''}
- <h3>Gündemdeki işgaller</h3><p class="note">${fmt(tot)} oy kullanıldı.</p>
- <div class="cand-l">${l.map(c=>`<div class="c${c.me?' me':''}"><div class="top"><b><i class="sw" style="background:${col(c.a)}"></i>${esc(c.a)} → <i class="sw" style="background:${col(c.t)}"></i>${esc(c.t)}</b><span>${fmt(c.v)} oy${tot?` · %${Math.round(c.v/tot*100)}`:''}</span></div><div class="bar"><i style="width:${c.v/max*100}%"></i></div>${c.me?'':`<div><button class="btn sm" data-a="${esc(c.a)}" data-t="${esc(c.t)}">Buna oy ver</button></div>`}</div>`).join('')}</div>
- <h3>Prototip kontrolleri</h3>
- <p class="note">Gerçek sürümde oylama her gün belli bir saatte kendiliğinden kapanır. Burada günü elle bitirebilirsin.</p>
- <label class="set">Sanal oyuncu sayısı (her gün)<select id="bots">${[0,60,1000,10000].map(b=>`<option ${b===S.bots?'selected':''} value="${b}">${fmt(b)}</option>`).join('')}</select></label>
- <div class="row"><button class="btn red" id="end">Oylamayı kapat</button><button class="btn" id="auto">${timer?'Durdur':'Hızlı ileri sar'}</button><button class="btn" id="reset">Yeni oyun</button></div>`;
+ P.innerHTML=`<h2>Who should invade whom today?</h2><p class="note">Day ${S.day}. Pick on the map or from the lists. You can change your vote until the day ends.</p>
+ <div class="pick"><label>Attacker<select id="sA">${opts([...ks].sort((a,b)=>a.localeCompare(b,'en')),A,'Choose…')}</select></label><span class="arr">→</span>
+ <label>Target<select id="sT" ${A?'':'disabled'}>${opts(tg,S.pickT,A?'Choose a neighbor…':'Attacker first')}</select></label></div>
+ <button class="btn red wide" id="vote" ${A&&S.pickT?'':'disabled'}>${S.my?'Change my vote':'Cast my vote'}</button>
+ ${S.my?`<div class="mine">Your vote: <b>${esc(S.my.a)} → ${esc(S.my.t)}</b></div>`:''}
+ <h3>Today's invasions</h3><p class="note">${fmt(tot)} votes cast.</p>
+ <div class="cand-l">${l.map(c=>`<div class="c${c.me?' me':''}"><div class="top"><b><i class="sw" style="background:${col(c.a)}"></i>${esc(c.a)} → <i class="sw" style="background:${col(c.t)}"></i>${esc(c.t)}</b><span>${fmt(c.v)} ${c.v===1?'vote':'votes'}${tot?` · ${Math.round(c.v/tot*100)}%`:''}</span></div><div class="bar"><i style="width:${c.v/max*100}%"></i></div>${c.me?'':`<div><button class="btn sm" data-a="${esc(c.a)}" data-t="${esc(c.t)}">Vote for this</button></div>`}</div>`).join('')}</div>
+ ${rebelHTML()}
+ <h3>Demo controls</h3>
+ <p class="note">In the real game voting closes by itself at a fixed time each day. Here you can end the day yourself.</p>
+ <label class="set">Simulated players (per day)<select id="bots">${[0,60,1000,10000].map(b=>`<option ${b===S.bots?'selected':''} value="${b}">${fmt(b)}</option>`).join('')}</select></label>
+ <div class="row"><button class="btn red" id="end">Close voting</button><button class="btn" id="auto">${timer?'Stop':'Fast-forward'}</button><button class="btn" id="reset">New game</button></div>`;
+}
+
+function rebelHTML(){
+ const occ=play.filter(n=>owner(n)!==n).sort((a,b)=>a.localeCompare(b,'en'));const R=rtally();
+ return `<h3>Rebellion</h3><p class="note">A swallowed country wins back its independence if at least 25% of the day's voters back it. This is a second vote, separate from your invasion vote.</p>
+ ${occ.length?`<div class="pick" style="grid-template-columns:minmax(0,1fr) auto"><label>Should break free<select id="sR"><option value="">Choose a country…</option>${occ.map(n=>`<option ${n===S.myR?'selected':''} value="${esc(n)}">${esc(n)} · ruled by ${esc(owner(n))}</option>`).join('')}</select></label>${S.myR?'<button class="btn" id="unR">Withdraw</button>':''}</div>`:'<p class="note">No country has been swallowed yet.</p>'}
+ ${R.l.length?`<div class="cand-l">${R.l.map(r=>`<div class="c${r.me?' me':''}"><div class="top"><b>${esc(r.t)} <span style="color:var(--mute);font-weight:500">· ruled by ${esc(owner(r.t))}</span></b><span>${fmt(r.v)} / ${fmt(R.need)}</span></div><div class="bar"><i style="width:${Math.min(100,r.v/R.need*100)}%;background:${r.v>=R.need?'var(--red)':'var(--blue)'}"></i></div>${r.me?'':`<div><button class="btn sm" data-r="${esc(r.t)}">Back it</button></div>`}</div>`).join('')}</div>`:''}`;
+}
+let cardURL='';
+function renderCard(P){
+ const em=empires(),ks=Object.keys(em),last=S.log[0];
+ const L=Object.entries(em).filter(([,t])=>t.length>=3).map(([e,t])=>({e,c:d3.geoCentroid(byN[t.reduce((a,b)=>area[a]>area[b]?a:b)])}));
+ const cv=makeCard({feats,dots:feats.filter(f=>f.properties.s==='s'&&d3.geoArea(f)<2e-5),
+  fill:f=>f.properties.s==='s'?col(owner(f.properties.n)):'#dcdce1',
+  mesh:topojson.mesh(topo,geoms,(a,b)=>a!==b&&owner(a.properties.n)!==owner(b.properties.n)),
+  hi:last&&ks.length>1&&em[last.a]?topojson.merge(topo,terrs(last.a).map(n=>byN[n].g)):null,
+  labels:L,left:ks.length,sub:last?`The world after day ${last.d} · 1999 map`:'Day one · 1999 map',
+  line:ks.length===1?`${ks[0]} conquered the world.`:last?evText(last):'One vote a day: who should invade whom?',url:''});
+ cardURL=cv.toDataURL('image/png');window._cv=cv;
+ P.innerHTML=`<h2>Map of the day</h2><p class="note">Updates by itself every evening after voting closes. On the real site it downloads in one click; in this demo, copy it or right-click the image to save it.</p><img class="card" alt="Today's world map" src="${cardURL}"><div class="row"><button class="btn red" id="copyCard">Copy image</button></div>`;
 }
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.t&&b.closest('.tabs')){S.tab=b.dataset.t;save();render();return}
- if(b.dataset.a){S.my={a:b.dataset.a,t:b.dataset.t};S.pickA=b.dataset.a;S.pickT=b.dataset.t;save();paint();render();toast('Oyun kaydedildi',1400);return}
- if(b.id==='vote'&&S.pickA&&S.pickT){S.my={a:S.pickA,t:S.pickT};save();render();toast('Oyun kaydedildi',1400);return}
+ if(b.dataset.r){S.myR=b.dataset.r;save();render();toast('Rebellion vote saved',1400);return}
+ if(b.id==='unR'){S.myR=null;save();render();return}
+ if(b.id==='copyCard'){window._cv.toBlob(bl=>{try{navigator.clipboard.write([new ClipboardItem({'image/png':bl})]).then(()=>toast('Image copied',1600),()=>toast('Could not copy. Right-click the image to save it',2400))}catch(err){toast('Could not copy. Right-click the image to save it',2400)}});return}
+ if(b.dataset.a){S.my={a:b.dataset.a,t:b.dataset.t};S.pickA=b.dataset.a;S.pickT=b.dataset.t;save();paint();render();toast('Vote saved',1400);return}
+ if(b.id==='vote'&&S.pickA&&S.pickT){S.my={a:S.pickA,t:S.pickT};save();render();toast('Vote saved',1400);return}
  if(b.id==='end'){endDay(false);return}
  if(b.id==='auto'){if(timer){clearInterval(timer);timer=null}else timer=setInterval(()=>endDay(true),350);render();return}
  if(b.id==='reset'){
-  if(b.dataset.sure){if(timer){clearInterval(timer);timer=null}S=fresh();S.tab='vote';colorAll();genCand();save();paint();render();toast('Yeni oyun: 190 devlet, 1999',2000)}
-  else{b.dataset.sure=1;b.textContent='Emin misin? Tekrar bas';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=Object.keys(empires()).length===1?'Yeni oyun başlat':'Yeni oyun'}},3000)}
+  if(b.dataset.sure){if(timer){clearInterval(timer);timer=null}S=fresh();S.tab='vote';colorAll();genCand();save();paint();render();toast('New game: 190 states, 1999',2000)}
+  else{b.dataset.sure=1;b.textContent='Sure? Press again';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=Object.keys(empires()).length===1?'Start a new game':'New game'}},3000)}
  }
 });
 document.addEventListener('change',e=>{
  if(e.target.id==='sA'){S.pickA=e.target.value||null;S.pickT=null}
  else if(e.target.id==='sT'){S.pickT=e.target.value||null}
+ else if(e.target.id==='sR'){S.myR=e.target.value||null;if(S.myR)toast('Rebellion vote saved',1400)}
  else if(e.target.id==='bots'){S.bots=+e.target.value;genCand()}
  else return;
  save();paint();render();
 });
+
+// --- 1999 news ticker: one real event per country, rotating ---
+async function ticker(){
+ let ev;try{ev=await (await fetch('events1999.json')).json()}catch(e){document.querySelector('.news').style.display='none';return}
+ const keys=Object.keys(ev).sort(()=>Math.random()-.5),el=$('#newsTxt');let i=0;
+ const show=()=>{const n=keys[i++%keys.length],o=owner(n);
+  el.innerHTML=`<b>${esc(n)}</b> · ${esc(ev[n])}${o!==n?` <span style="color:var(--mute)">Now ruled by ${esc(o)}.</span>`:''}`};
+ show();setInterval(()=>{el.classList.add('fade');setTimeout(()=>{show();el.classList.remove('fade')},450)},7000);
+}
 
 async function boot(){
  const r=await fetch('world1999.json');topo=await r.json();geoms=topo.objects.countries;
@@ -306,12 +387,12 @@ async function boot(){
  play=feats.filter(f=>f.properties.s==='s').map(f=>f.properties.n);
  const P=new Set(play);
  for(const n of play){adj[n]=new Set(nb[byN[n].i].map(j=>feats[j].properties.n).filter(m=>P.has(m)));area[n]=d3.geoArea(byN[n])}
- // deniz bağlantıları
+ // sea links
  const cen={};for(const n of play)cen[n]=d3.geoCentroid(byN[n]);
  const link=(a,b)=>{adj[a].add(b);adj[b].add(a)};
  const near=(n,ex)=>play.filter(m=>m!==n&&!ex.has(m)).sort((a,b)=>d3.geoDistance(cen[n],cen[a])-d3.geoDistance(cen[n],cen[b]));
  for(const n of play){const c=adj[n].size;const need=c===0?3:c===1?1:0;near(n,adj[n]).slice(0,need).forEach(m=>link(n,m))}
- // tek parça olsun
+ // make the graph connected
  for(;;){const seen=new Set([play[0]]),st=[play[0]];while(st.length)for(const m of adj[st.pop()])if(!seen.has(m)){seen.add(m);st.push(m)}
   if(seen.size===play.length)break;
   let best=null;for(const a of seen)for(const b of play)if(!seen.has(b)){const d=d3.geoDistance(cen[a],cen[b]);if(!best||d<best[2])best=[a,b,d]}
@@ -325,7 +406,7 @@ async function boot(){
  gMap.append('path').attr('class','sphere').attr('d',path({type:'Sphere'}));
  const tip=$('#tip');
  const hover=(e,f)=>{const p=f.properties;tip.textContent='';const b=document.createElement('strong');b.textContent=p.n;tip.append(b);
-  if(p.s==='s'){const o=owner(p.n);tip.append(document.createElement('br'),o===p.n?'Bağımsız':o+' topraklarında')}else tip.append(document.createElement('br'),'Oyun dışı bölge');
+  if(p.s==='s'){const o=owner(p.n);tip.append(document.createElement('br'),o===p.n?'Independent':'Part of '+o)}else tip.append(document.createElement('br'),'Not in play');
   const r=$('#mapwrap').getBoundingClientRect();tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+14,r.width-200)+'px';tip.style.top=(e.clientY-r.top+14)+'px'};
  const on=s=>s.on('mousemove',hover).on('mouseleave',()=>tip.style.display='none').on('click',(e,f)=>{if(f.properties.s==='s')clickTerr(f.properties.n)});
  on(gMap.selectAll('.t').data(feats).join('path').attr('class',f=>'t'+(f.properties.s==='s'?'':' off')).attr('d',path));
@@ -342,9 +423,9 @@ async function boot(){
 
  S=load();
  if(!S){S=fresh();colorAll();genCand();save()}
- paint();render();
+ paint();render();ticker();
 }
-boot().catch(e=>{$('#hint').textContent='Harita yüklenemedi: '+e.message});
+boot().catch(e=>{$('#hint').textContent='Failed to load the map: '+e.message});
 }
 </script>
 </body>

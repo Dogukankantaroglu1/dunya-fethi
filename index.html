@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dünya Fethi</title>
-<meta name="description" content="Her gün herkes oy verir: bugün kim kimi işgal etsin? Kazanan komşusunu yutar. 1999 dünya haritasında son imparatorluk kalana kadar.">
-<meta property="og:title" content="Dünya Fethi">
-<meta property="og:description" content="Her gün tek oy: bugün kim kimi işgal etsin? Kazanan komşusunu yutar. Sonunda tek imparatorluk kalır.">
+<title>World Conquest</title>
+<meta name="description" content="Every day everyone votes: who should invade whom today? The winner swallows its neighbor. On the 1999 world map, until one empire is left.">
+<meta property="og:title" content="World Conquest">
+<meta property="og:description" content="One vote a day: who should invade whom? The winner swallows its neighbor. In the end, one empire remains.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -77,7 +77,7 @@ aside{background:var(--card);border-radius:24px;box-shadow:var(--sh);display:fle
 .c .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .c .top b{font-size:15px;font-weight:600}
 .c .top span{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);white-space:nowrap}
-.c.me .top b::after{content:' · senin oyun';color:var(--blue);font-weight:500}
+.c.me .top b::after{content:' · your vote';color:var(--blue);font-weight:500}
 .bar{height:6px;border-radius:99px;background:var(--fill);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:0;margin-right:6px}
@@ -100,39 +100,51 @@ a.share{display:flex;align-items:center;justify-content:center;min-height:44px;b
 .warn{background:var(--fill);border-radius:14px;padding:14px;font-size:15px}
 @media(max-width:900px){body{display:block}main{grid-template-columns:1fr;padding:8px 12px 16px}#mapwrap{height:56vh;min-height:330px;border-radius:20px}aside{border-radius:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.tabs button{font-size:13px;padding:0 7px}
+img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin-top:6px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}a.btn.red{color:#fff}
+.log .reb{display:block;margin-top:4px;color:var(--red);font-size:14px;font-weight:500}
+.news{display:flex;align-items:center;gap:12px;margin:8px max(20px,2.4vw) 0;padding:10px 16px;background:var(--card);border-radius:14px;box-shadow:var(--sh);font-size:15px;min-height:44px}
+.news .yr{flex:none;font-weight:700;font-size:13px;color:var(--bg);background:var(--ink);border-radius:999px;padding:2px 10px}
+#newsTxt{transition:opacity .45s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#newsTxt b{font-weight:600}
+#newsTxt.fade{opacity:0}
+@media(max-width:900px){.news{margin:8px 12px 0}#newsTxt{white-space:normal}}
 </style>
 
 </head>
 <body>
 <header>
- <div><h1>Dünya Fethi</h1><p>Her gün herkes oy verir: bugün kim kimi işgal etsin? Kazanan komşusunu yutar. Sonunda tek imparatorluk kalır.</p></div>
- <div class="kpis"><div><b id="kDay">1</b><small>Gün</small></div><div><b id="kLeft">190</b><small>Kalan imparatorluk</small></div><div><b id="kTop">–</b><small>En büyük</small></div></div>
+ <div><h1>World Conquest</h1><p>Every day, everyone votes: who should invade whom today? The winner swallows its neighbor. In the end, one empire remains.</p></div>
+ <div class="kpis"><div><b id="kDay">1</b><small>Day</small></div><div><b id="kLeft">190</b><small>Empires left</small></div><div><b id="kTop">–</b><small>Largest</small></div></div>
  <div class="auth" id="auth"></div>
 </header>
+<div class="news" aria-live="polite"><span class="yr">1999</span><span id="newsTxt"></span></div>
 <main>
- <div id="mapwrap"><svg id="map" role="img" aria-label="1999 dünya haritası, imparatorluk renkleriyle"></svg>
+ <div id="mapwrap"><svg id="map" role="img" aria-label="1999 world map colored by empire"></svg>
   <div id="toast" role="status" aria-live="polite"></div><div id="tip"></div>
-  <div id="hint">Harita yükleniyor…</div>
-  <div class="zoom"><button id="zin" aria-label="Yakınlaştır">+</button><button id="zout" aria-label="Uzaklaştır">−</button></div>
+  <div id="hint">Loading map…</div>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
  </div>
  <aside>
   <div class="tabs" role="tablist">
-   <button data-t="vote" role="tab">Bugünün oyu</button><button data-t="emp" role="tab">İmparatorluklar</button><button data-t="log" role="tab">Kronik</button><button data-t="rules" role="tab">Kurallar</button>
+   <button data-t="vote" role="tab">Vote</button><button data-t="card" role="tab">Daily map</button><button data-t="emp" role="tab">Rankings</button><button data-t="log" role="tab">Chronicle</button><button data-t="rules" role="tab">Rules</button>
   </div>
   <div id="pane"></div>
  </aside>
 </main>
 <template id="rules">
- <h2>Kurallar</h2>
+ <h2>Rules</h2>
  <ol class="as">
-  <li>Google hesabınla giriş yap. Her gün <b>1 oyun</b> var: bir saldıran ve onun komşusu olan bir hedef seç. Oylama kapanana kadar oyunu değiştirebilirsin.</li>
-  <li>Oylama her gün <b>21:00'de (Türkiye saati)</b> kapanır. En çok oy alan işgal gerçekleşir, eşitlikte kura çekilir. Hiç oy yoksa o gün barış olur.</li>
-  <li>Kazanan, hedef imparatorluğun <b>tüm topraklarını</b> yutar ve topraklar onun rengine boyanır.</li>
-  <li>Komşuluk kara sınırıyla belirlenir. Adalar ve tek komşulu ülkeler en yakın ülkelere deniz yoluyla bağlıdır.</li>
-  <li>Harita 1999 dünyasıdır. Bağlı topraklar (Grönland, Porto Riko vb.) ve tartışmalı bölgeler oyun dışıdır, gri kalır.</li>
-  <li>Günde 1 fetih var. Tek imparatorluk kalınca oyun biter.</li>
+  <li>Sign in with Google. You get <b>1 vote a day</b>: pick an attacker and one of its neighbors as the target. You can change your vote until voting closes.</li>
+  <li>Voting closes every day at <b>18:00 UTC</b>. The most-voted invasion happens; ties are decided by lot. If nobody votes, it is a day of peace.</li>
+  <li>The winner swallows <b>all the territory</b> of the target empire, and the map takes on its color.</li>
+  <li><b>Rebellion:</b> you also get a second daily vote. A swallowed country wins back its independence if at least 25% of the day's voters back it. At most one rebellion succeeds per day.</li>
+  <li>Neighbors share a land border. Islands and countries with a single neighbor are linked by sea to the nearest countries.</li>
+  <li>The map is the world of 1999. Dependent territories (Greenland, Puerto Rico and others) and disputed areas are not in play and stay gray.</li>
+  <li>One conquest a day. The game ends when a single empire is left.</li>
  </ol>
- <p class="note">Kimin neye oy verdiği gizlidir, yalnızca toplam sayılar görünür.</p>
+ <p class="note">Who voted for what is private. Only the totals are shown.</p>
 </template>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>

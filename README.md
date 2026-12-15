@@ -1,57 +1,56 @@
-# Dünya Fethi
+# World Conquest
 
-Her gün herkes oy verir: **bugün kim kimi işgal etsin?** Kazanan komşusunu yutar, harita renk değiştirir. Sonunda tek bir imparatorluk kalır. Harita 1999 dünyasıdır (190 devlet).
+Every day, everyone votes: **who should invade whom today?** The winner swallows its neighbor and the map changes color. Swallowed countries can rebel and win back their independence. In the end, one empire remains. The map is the world of 1999 (190 states), with a ticker of real 1999 events.
 
-- `index.html`, `app.js`, `config.js`: gerçek oyunculu site (Google ile giriş, Supabase)
-- `supabase.sql`: veritabanı, oy kuralları ve her gün 21:00'de (TSİ) çalışan kapanış
-- `world1999.json`, `adj.json`: 1999 haritası ve komşuluklar
-- `demo/`: sunucusuz demo, sanal oyuncularla tek tarayıcıda oynanır
-- `tools/`: haritayı ve komşulukları üreten betikler
+- `index.html`, `app.js`, `config.js`: the multiplayer site (Google sign-in, Supabase)
+- `supabase.sql`: database, vote rules and the daily close at 18:00 UTC
+- `world1999.json`, `adj.json`, `events1999.json`: 1999 map, neighbor links, 1999 events
+- `demo/`: a serverless demo with simulated players, saved in one browser
+- `tools/`: scripts that build the map and the neighbor links
 
-Bu klasördeki site Google ile giriş yapan gerçek oyuncularla çalışır. Oylar Supabase'de (ücretsiz veritabanı + giriş servisi) tutulur. Oylama her gün 21:00'de (Türkiye saati) kendiliğinden kapanır.
+## How a day works
+1. Each Google account gets one invasion vote (attacker → neighbor) and one rebellion vote (a swallowed country should break free). Votes can be changed until closing.
+2. At 18:00 UTC `close_day()` runs: the most-voted invasion happens (ties by lot, no votes means peace) and the target empire's whole territory goes to the winner.
+3. Then the most-backed rebellion succeeds if at least 25% of that day's voters backed it (`settings.rebel_share`).
+4. The site generates a shareable "map of the day" image (1200×675) after every close.
 
-Dosyalar:
-- `index.html`, `app.js`: site
-- `config.js`: Supabase adresini ve anahtarını yazacağınız tek dosya
-- `world1999.json`, `adj.json`: 1999 haritası ve komşuluklar
-- `supabase.sql`: veritabanı kurulumu (tablolar, oy kuralları, günlük kapanış)
+## Setup (about 20–30 minutes, all free tiers)
 
-Toplam süre yaklaşık 20-30 dakika. Hepsi ücretsiz.
+### 1. Supabase
+1. Create a project at https://supabase.com (region: Central EU or wherever your players are).
+2. Open **SQL Editor**, paste all of `supabase.sql` and run it.
+   - If `create extension pg_cron` fails, enable `pg_cron` under **Database > Extensions** and run the last two lines again.
+3. Copy the **Project URL** and the **anon public** key from **Project Settings > API** into `config.js`. Never put the `service_role` key there.
 
-## 1. Supabase projesi aç
-1. https://supabase.com adresinde hesap açın, **New project** deyin. Bölge olarak Frankfurt (Central EU) seçin.
-2. Proje açılınca soldaki **SQL Editor**'e girin, `supabase.sql` dosyasının tamamını yapıştırıp **Run** deyin.
-   - Sondaki `create extension pg_cron` satırı hata verirse: **Database > Extensions** bölümünden `pg_cron`'u açın ve dosyanın son iki satırını tekrar çalıştırın.
-3. **Project Settings > API** bölümünden **Project URL** ve **anon public** anahtarını `config.js` dosyasına yazın. (`service_role` anahtarını asla yazmayın.)
+### 2. Google sign-in
+1. In https://console.cloud.google.com create a project.
+2. **APIs & Services > OAuth consent screen**: type "External", app name "World Conquest". Publish the app (**In production**), otherwise only test users can sign in.
+3. **Credentials > Create credentials > OAuth client ID**, type "Web application". Authorized redirect URI: `https://YOUR-PROJECT.supabase.co/auth/v1/callback` (Supabase shows the exact URL on its Google provider page).
+4. Paste the Client ID and secret into Supabase under **Authentication > Sign In / Providers > Google** and enable it.
 
-## 2. Google ile girişi aç
-1. https://console.cloud.google.com adresinde yeni bir proje açın.
-2. **APIs & Services > OAuth consent screen**: tür "External", uygulama adı "Dünya Fethi". Ayarlar bitince uygulamayı **yayınlayın (In production)**; yoksa sadece test kullanıcıları girebilir.
-3. **APIs & Services > Credentials > Create credentials > OAuth client ID**: tür "Web application".
-   - Authorized redirect URI: `https://PROJENIZ.supabase.co/auth/v1/callback` (Supabase'deki Google ayar sayfası bu adresi size hazır gösterir).
-4. Çıkan **Client ID** ve **Client secret**'ı Supabase'de **Authentication > Sign In / Providers > Google** bölümüne yapıştırıp Google'ı etkinleştirin.
+### 3. Hosting
+Any static host works. Options:
+- **GitHub Pages:** repository **Settings > Pages**, deploy from `main`, folder `/ (root)`. The demo is then at `/demo/`.
+- **Netlify Drop:** drag this folder onto https://app.netlify.com/drop.
 
-## 3. Siteyi yayınla
-En kolayı Netlify Drop:
-1. https://app.netlify.com/drop adresine girin, bu klasörü (config.js doldurulmuş haliyle) sürükleyip bırakın.
-2. Size `https://bir-isim.netlify.app` gibi bir adres verir. Site ayarlarından adı `dunyafethi` gibi değiştirebilirsiniz.
-3. Supabase'de **Authentication > URL Configuration**: **Site URL** alanına bu adresi yazın, **Redirect URLs** listesine de ekleyin.
+Then in Supabase **Authentication > URL Configuration**, set **Site URL** to your site's address and add it to **Redirect URLs**.
 
-## 4. Dene
-- Siteyi açın, Google ile girin, oy verin.
-- Günü beklemeden kapanışı denemek için SQL Editor'de: `select public.close_day();`
+### 4. Try it
+Sign in, vote, then close the day by hand in the SQL Editor: `select public.close_day();`
 
-## Yönetim komutları (SQL Editor)
-- Bugünün oylarını gör: `select * from public.tally();`
-- Kapanış saatini değiştir (örnek 20:00 TSİ = 17:00 UTC): `select cron.schedule('dunya-fethi-gun-sonu', '0 17 * * *', 'select public.close_day()');`
-- Oyunu baştan başlat:
+## Admin (SQL Editor)
+- Today's votes: `select * from public.tally(); select * from public.rebel_tally();`
+- Rebellion threshold (e.g. 30%): `update public.settings set rebel_share = 0.3;`
+- Closing time (e.g. 20:00 UTC): `select cron.schedule('dunya-fethi-gun-sonu', '0 20 * * *', 'select public.close_day()');`
+- Restart the game:
   ```sql
-  delete from public.votes; delete from public.log;
+  delete from public.votes; delete from public.rebels; delete from public.log;
   update public.owners set emp = t;
   update public.game set day = 1, winner = null, started_at = now();
   ```
 
-## Notlar
-- Her Google hesabının günde 1 oyu var. Kimin neye oy verdiği gizli, sitede sadece toplamlar görünür.
-- Supabase ücretsiz planı ayda 50.000 aktif kullanıcıya kadar yeter; 10.000 hedefi için yeterli.
-- Saldırı kuralları (komşuluk, oyun bitti mi) veritabanında da kontrol edilir; sitede oynanarak hile yapılamaz.
+## Notes
+- Who voted for what is private; the site only shows totals.
+- Rules (neighbors, game over, rebellion eligibility) are also enforced in the database.
+- Supabase's free plan covers 50,000 monthly active users.
+- With rebellions the game can take noticeably longer than 189 days; raise `rebel_share` to speed it up.

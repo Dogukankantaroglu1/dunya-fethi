@@ -107,6 +107,7 @@ img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin
 #newsTxt b{font-weight:600}
 #newsTxt.fade{opacity:0}
 @media(max-width:900px){.news{margin:8px 12px 0}#newsTxt{white-space:normal}}
+.secret{background:var(--fill);border-radius:14px;padding:12px 14px;font-size:15px;margin:22px 0 4px}
 </style>
 </head>
 <body>
@@ -132,7 +133,7 @@ img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin
  <h2>Rules</h2>
  <ol class="as">
   <li>Everyone gets <b>1 vote a day</b>: pick an attacker and one of its neighbors as the target. You can change your vote until the day ends.</li>
-  <li>At the end of the day the most-voted invasion happens. Ties are decided by lot.</li>
+  <li>Voting is <b>secret</b>: nobody sees any counts until the day closes. Then the most-voted invasion happens; ties are decided by lot.</li>
   <li>The winner swallows <b>all the territory</b> of the target empire, and the map takes on its color.</li>
   <li><b>Rebellion:</b> you also get a second daily vote. A swallowed country wins back its independence if at least 25% of the day's voters back it. At most one rebellion succeeds per day.</li>
   <li>Neighbors share a land border. Islands and countries with a single neighbor are linked by sea to the nearest countries.</li>
@@ -317,8 +318,7 @@ function render(){
  <label>Target<select id="sT" ${A?'':'disabled'}>${opts(tg,S.pickT,A?'Choose a neighbor…':'Attacker first')}</select></label></div>
  <button class="btn red wide" id="vote" ${A&&S.pickT?'':'disabled'}>${S.my?'Change my vote':'Cast my vote'}</button>
  ${S.my?`<div class="mine">Your vote: <b>${esc(S.my.a)} → ${esc(S.my.t)}</b></div>`:''}
- <h3>Today's invasions</h3><p class="note">${fmt(tot)} votes cast.</p>
- <div class="cand-l">${l.map(c=>`<div class="c${c.me?' me':''}"><div class="top"><b><i class="sw" style="background:${col(c.a)}"></i>${esc(c.a)} → <i class="sw" style="background:${col(c.t)}"></i>${esc(c.t)}</b><span>${fmt(c.v)} ${c.v===1?'vote':'votes'}${tot?` · ${Math.round(c.v/tot*100)}%`:''}</span></div><div class="bar"><i style="width:${c.v/max*100}%"></i></div>${c.me?'':`<div><button class="btn sm" data-a="${esc(c.a)}" data-t="${esc(c.t)}">Vote for this</button></div>`}</div>`).join('')}</div>
+ <div class="secret"><b>Secret ballot.</b> Nobody can see the votes until voting closes, so no one can follow the crowd. ${fmt(tot)} votes cast today.</div>
  ${rebelHTML()}
  <h3>Demo controls</h3>
  <p class="note">In the real game voting closes by itself at a fixed time each day. Here you can end the day yourself.</p>
@@ -330,7 +330,7 @@ function rebelHTML(){
  const occ=play.filter(n=>owner(n)!==n).sort((a,b)=>a.localeCompare(b,'en'));const R=rtally();
  return `<h3>Rebellion</h3><p class="note">A swallowed country wins back its independence if at least 25% of the day's voters back it. This is a second vote, separate from your invasion vote.</p>
  ${occ.length?`<div class="pick" style="grid-template-columns:minmax(0,1fr) auto"><label>Should break free<select id="sR"><option value="">Choose a country…</option>${occ.map(n=>`<option ${n===S.myR?'selected':''} value="${esc(n)}">${esc(n)} · ruled by ${esc(owner(n))}</option>`).join('')}</select></label>${S.myR?'<button class="btn" id="unR">Withdraw</button>':''}</div>`:'<p class="note">No country has been swallowed yet.</p>'}
- ${R.l.length?`<div class="cand-l">${R.l.map(r=>`<div class="c${r.me?' me':''}"><div class="top"><b>${esc(r.t)} <span style="color:var(--mute);font-weight:500">· ruled by ${esc(owner(r.t))}</span></b><span>${fmt(r.v)} / ${fmt(R.need)}</span></div><div class="bar"><i style="width:${Math.min(100,r.v/R.need*100)}%;background:${r.v>=R.need?'var(--red)':'var(--blue)'}"></i></div>${r.me?'':`<div><button class="btn sm" data-r="${esc(r.t)}">Back it</button></div>`}</div>`).join('')}</div>`:''}`;
+ <p class="note">Today a rebellion needs at least ${fmt(R.need)} backers. Backing stays secret until closing.</p>`;
 }
 let cardURL='';
 function renderCard(P){

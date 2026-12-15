@@ -95,7 +95,15 @@ language sql stable security definer set search_path = public as $$
   from rebels r, g, n where r.day = g.day group by r.t, n.c order by 2 desc, 1
 $$;
 
--- Today's invasion votes (only totals, never who voted)
+-- How many people voted today, and how many backers a rebellion needs. No counts per option.
+create function public.day_stats() returns table(voters bigint, need int)
+language sql stable security definer set search_path = public as $$
+  with g as (select day from game where id = 1)
+  select count(distinct uid), greatest(1, ceil(count(distinct uid) * (select rebel_share from settings where id = 1)))::int
+  from (select uid from votes, g where votes.day = g.day union select uid from rebels, g where rebels.day = g.day) x
+$$;
+
+-- Today's invasion votes (admin only while voting is open)
 create function public.tally() returns table(a text, t text, v bigint)
 language sql stable security definer set search_path = public as $$
   select v.a, v.t, count(*) from votes v join game g on g.id = 1 and v.day = g.day
@@ -145,8 +153,10 @@ revoke execute on function public.cancel_rebel() from public, anon;
 grant execute on function public.cast_vote(text, text) to authenticated;
 grant execute on function public.cast_rebel(text) to authenticated;
 grant execute on function public.cancel_rebel() to authenticated;
-grant execute on function public.tally() to anon, authenticated;
-grant execute on function public.rebel_tally() to anon, authenticated;
+-- Blind voting: vote counts stay hidden until the day closes. Only the admin can read tallies.
+revoke execute on function public.tally() from public, anon, authenticated;
+revoke execute on function public.rebel_tally() from public, anon, authenticated;
+grant execute on function public.day_stats() to anon, authenticated;
 
 -- Newer Supabase projects do not grant table access to the API roles automatically.
 grant usage on schema public to anon, authenticated;

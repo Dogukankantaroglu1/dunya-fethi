@@ -37,7 +37,7 @@ const C=window.DF_CONFIG||{};
 const sb=C.url&&C.key&&window.supabase?window.supabase.createClient(C.url,C.key):null;
 
 let topo,geoms,feats=[],byN={},adj={},area={},play=[],path,svg,gMap,dots,kNow=1;
-let own={},col={},G={day:1,winner:null},LOG=[],TALLY=[],RTALLY=[],MY=null,MYR=null,USER=null;
+let own={},col={},G={day:1,winner:null},LOG=[],ST={voters:0,need:1},MY=null,MYR=null,USER=null;
 let tab='vote',pickA=null,pickT=null,busy=false,loaded=false;
 
 const owner=n=>own[n]||n;
@@ -71,9 +71,9 @@ let tt;function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.classList
 async function refresh(){
  if(!sb||document.hidden&&loaded)return;
  const prevDay=G.day;
- const [g,t,rt]=await Promise.all([sb.from('game').select('day,winner').eq('id',1).single(),sb.rpc('tally'),sb.rpc('rebel_tally')]);
- const e1=g.error||t.error||rt.error;if(e1){toast('Could not reach the server: '+e1.message,4000);return}
- G=g.data;TALLY=t.data;RTALLY=rt.data;
+ const [g,t]=await Promise.all([sb.from('game').select('day,winner').eq('id',1).single(),sb.rpc('day_stats')]);
+ const e1=g.error||t.error;if(e1){toast('Could not reach the server: '+e1.message,4000);return}
+ G=g.data;ST=(t.data&&t.data[0])||{voters:0,need:1};
  const changed=loaded&&G.day!==prevDay;
  if(!loaded||changed){
   const [o,l]=await Promise.all([sb.from('owners').select('t,emp'),sb.from('log').select('*').order('day')]);
@@ -100,7 +100,7 @@ async function vote(a,t){
  const r=await sb.rpc('cast_vote',{p_a:a,p_t:t});busy=false;
  if(r.error){toast(r.error.message,3500);return}
  MY={a,t};pickA=a;pickT=t;
- const tr=await sb.rpc('tally');if(!tr.error)TALLY=tr.data;
+ await stats();
  paint();render();toast('Vote saved');
 }
 async function rebel(t){
@@ -110,10 +110,11 @@ async function rebel(t){
  const r=t?await sb.rpc('cast_rebel',{p_t:t}):await sb.rpc('cancel_rebel');busy=false;
  if(r.error){toast(r.error.message,3500);return}
  MYR=t||null;
- const tr=await sb.rpc('rebel_tally');if(!tr.error)RTALLY=tr.data;
+ await stats();
  render();toast(t?'Rebellion vote saved':'Rebellion vote withdrawn');
 }
 const eventText=g=>(g.a?`${g.a} swallowed ${g.t}.`:'A day of peace, no invasion.')+(g.r?` ${g.r} rebelled against ${g.rfrom} and won its independence.`:'');
+async function stats(){const t=await sb.rpc('day_stats');if(!t.error&&t.data&&t.data[0])ST=t.data[0]}
 function login(){sb&&sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})}
 
 function renderAuth(){
@@ -184,31 +185,27 @@ function render(){
   P.innerHTML=`<div class="win"><h2>${esc(G.winner)} conquered the world</h2><p>All ${play.length} states under one flag after ${G.day-1} days.</p></div>`;
   return;
  }
- const l=TALLY.map(c=>({...c,v:Number(c.v),me:!!(MY&&MY.a===c.a&&MY.t===c.t)}));
- const tot=l.reduce((s,c)=>s+c.v,0),max=Math.max(1,...l.map(c=>c.v));
+ const tot=Number(ST.voters);
  const tg=pickA?nbE(pickA):[];
  const opts=(list,v,ph)=>`<option value="">${ph}</option>`+list.map(e=>`<option ${e===v?'selected':''} value="${esc(e)}">${esc(e)}${em[e].length>1?` (${em[e].length})`:''}</option>`).join('');
  const same=MY&&pickA===MY.a&&pickT===MY.t;
  const url=location.origin+location.pathname;
- const tw=MY?`https://twitter.com/intent/tweet?text=${encodeURIComponent(`World Conquest, day ${G.day}: I voted for ${MY.a} to invade ${MY.t}. Who do you pick?`)}&url=${encodeURIComponent(url)}`:'';
+ const tw=MY?`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I cast my secret vote in World Conquest, day ${G.day}. Who should invade whom on the 1999 map?`)}&url=${encodeURIComponent(url)}`:'';
  P.innerHTML=`<p class="clock">${clock()}</p><h2>Who should invade whom today?</h2><p class="note">Day ${G.day}. Pick on the map or from the lists. You can change your vote until voting closes.</p>
  <div class="pick"><label>Attacker<select id="sA">${opts([...ks].sort((a,b)=>a.localeCompare(b,'en')),pickA,'Choose…')}</select></label><span class="arr">→</span>
  <label>Target<select id="sT" ${pickA?'':'disabled'}>${opts(tg,pickT,pickA?'Choose a neighbor…':'Attacker first')}</select></label></div>
  ${USER?`<button class="btn red wide" id="vote" ${pickA&&pickT&&!same?'':'disabled'}>${MY?(same?'Your vote':'Change my vote'):'Cast my vote'}</button>`:`<button class="btn red wide" id="login">Sign in with Google to vote</button>`}
  ${MY?`<div class="mine">Your vote: <b>${esc(MY.a)} → ${esc(MY.t)}</b><a class="share" href="${esc(tw)}" target="_blank" rel="noopener">Share on X</a></div>`:''}
- <h3>Today's invasions</h3><p class="note">${fmt(tot)} ${tot===1?'person has':'people have'} voted.</p>
- ${l.length?`<div class="cand-l">${l.slice(0,15).map(c=>`<div class="c${c.me?' me':''}"><div class="top"><b><i class="sw" style="background:${colOf(c.a)}"></i>${esc(c.a)} → <i class="sw" style="background:${colOf(c.t)}"></i>${esc(c.t)}</b><span>${fmt(c.v)} · ${Math.round(c.v/Math.max(1,tot)*100)}%</span></div><div class="bar"><i style="width:${c.v/max*100}%"></i></div>${c.me?'':`<div><button class="btn sm" data-a="${esc(c.a)}" data-t="${esc(c.t)}">Vote for this</button></div>`}</div>`).join('')}</div>`:'<p class="note">No votes yet today. Be the first.</p>'}
+ <div class="secret"><b>Secret ballot.</b> Nobody can see the votes until voting closes, so no one can follow the crowd. ${fmt(tot)} ${tot===1?'person has':'people have'} voted today.</div>
  ${rebelHTML()}`;
 }
 function rebelHTML(){
  const occ=play.filter(n=>owner(n)!==n).sort((a,b)=>a.localeCompare(b,'en'));
- const rl=RTALLY.map(r=>({...r,v:Number(r.v)}));
- const voters=rl.length?Number(rl[0].voters):TALLY.reduce((s,c)=>s+Number(c.v),0);
- const need=rl.length?rl[0].need:Math.max(1,Math.ceil(voters*0.25));
+ const need=Number(ST.need);
  return `<h3>Rebellion</h3><p class="note">A swallowed country wins back its independence if at least 25% of the day's voters back it. This is a second vote, separate from your invasion vote.</p>
  ${occ.length?`<div class="pick" style="grid-template-columns:minmax(0,1fr) auto"><label>Should break free<select id="sR"><option value="">Choose a country…</option>${occ.map(n=>`<option ${n===MYR?'selected':''} value="${esc(n)}">${esc(n)} · ruled by ${esc(owner(n))}</option>`).join('')}</select></label>${MYR?'<button class="btn" id="unR">Withdraw</button>':''}</div>`:'<p class="note">No country has been swallowed yet.</p>'}
  ${MYR?`<div class="mine">Your rebellion vote: <b>${esc(MYR)}</b> should break free</div>`:''}
- ${rl.length?`<div class="cand-l">${rl.slice(0,8).map(r=>`<div class="c${r.t===MYR?' me':''}"><div class="top"><b>${esc(r.t)} <span style="color:var(--mute);font-weight:500">· ruled by ${esc(owner(r.t))}</span></b><span>${fmt(r.v)} / ${fmt(need)}</span></div><div class="bar"><i style="width:${Math.min(100,r.v/Math.max(1,need)*100)}%;background:${r.v>=need?'var(--red)':'var(--blue)'}"></i></div>${r.t===MYR?'':`<div><button class="btn sm" data-r="${esc(r.t)}">Back it</button></div>`}</div>`).join('')}</div>`:''}`;
+ <p class="note">Today a rebellion needs at least ${fmt(need)} ${need===1?'backer':'backers'}. Backing stays secret until closing.</p>`;
 }
 function cardCanvas(){
  const em=empires(),ks=Object.keys(em),last=LOG[LOG.length-1];

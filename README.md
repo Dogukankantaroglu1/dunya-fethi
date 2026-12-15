@@ -39,7 +39,7 @@ Then in Supabase **Authentication > URL Configuration**, set **Site URL** to you
 Sign in, vote, then close the day by hand in the SQL Editor: `select public.close_day();`
 
 ## Admin (SQL Editor)
-- Today's votes: `select * from public.tally(); select * from public.rebel_tally();`
+- Today's votes (admin only; hidden from players until closing): `select * from public.tally(); select * from public.rebel_tally();`
 - Rebellion threshold (e.g. 30%): `update public.settings set rebel_share = 0.3;`
 - Closing time (e.g. 20:00 UTC): `select cron.schedule('dunya-fethi-gun-sonu', '0 20 * * *', 'select public.close_day()');`
 - Restart the game:
@@ -50,7 +50,7 @@ Sign in, vote, then close the day by hand in the SQL Editor: `select public.clos
   ```
 
 ## Notes
-- Who voted for what is private; the site only shows totals.
+- Secret ballot: players never see vote counts while voting is open; after closing the chronicle shows the result and totals. Who voted for what is never shown.
 - Rules (neighbors, game over, rebellion eligibility) are also enforced in the database.
 - Supabase's free plan covers 50,000 monthly active users.
 - With rebellions the game can take noticeably longer than 189 days; raise `rebel_share` to speed it up.

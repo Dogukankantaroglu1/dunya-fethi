@@ -38,6 +38,13 @@ Then in Supabase **Authentication > URL Configuration**, set **Site URL** to you
 ### 4. Try it
 Sign in, vote, then close the day by hand in the SQL Editor: `select public.close_day();`
 
+## Automatic database updates
+Database changes live in `db/migrations/` as numbered SQL files. On every push to `main` that touches them, the **Database migrations** GitHub Action applies the new files to Supabase (`scripts/migrate.sh`, tracked in `ops.migrations`). It needs one repository secret:
+
+- `SUPABASE_DB_URL`: in Supabase click **Connect**, copy the **Session pooler** URI and put your database password in place of `[YOUR-PASSWORD]`.
+
+To change the database, add a new file such as `db/migrations/0004_something.sql`. Never edit a file that has already been applied. `supabase.sql` stays as the full schema for fresh installs.
+
 ## Admin (SQL Editor)
 - Today's votes (admin only; hidden from players until closing): `select * from public.tally(); select * from public.rebel_tally();`
 - Rebellion threshold (e.g. 30%): `update public.settings set rebel_share = 0.3;`

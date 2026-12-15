@@ -3,6 +3,8 @@
 # Each file runs in one transaction together with its bookkeeping row in ops.migrations.
 set -euo pipefail
 : "${DATABASE_URL:?Set DATABASE_URL to the Supabase connection string}"
+# Use only the first non-empty line, without spaces (pasted secrets often carry extra lines).
+DATABASE_URL="$(printf '%s\n' "$DATABASE_URL" | sed '/^[[:space:]]*$/d' | head -n1 | tr -d '[:space:]')"
 # Refuse a malformed URL before connecting, so an error message can never print the password.
 if ! [[ "$DATABASE_URL" =~ ^postgres(ql)?://[^:/@]+:[^@]+@[^@/]+/[^@]*$ ]]; then
   echo "SUPABASE_DB_URL is not in the form postgresql://USER:PASSWORD@HOST:PORT/postgres" >&2

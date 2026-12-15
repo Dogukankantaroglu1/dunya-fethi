@@ -12,8 +12,8 @@ Players pick a permanent homeland, build daily voting streaks, predict the day's
 
 ## How a day works
 1. Each Google account gets one invasion vote (attacker → neighbor) and one rebellion vote (a swallowed country should break free). Votes can be changed until closing.
-2. At 18:00 UTC `close_day()` runs: the most-voted invasion happens (ties by lot, no votes means peace) and the target empire's whole territory goes to the winner.
-3. Then the most-backed rebellion succeeds if at least 25% of that day's voters backed it (`settings.rebel_share`).
+2. At 18:00 UTC (21:00 Turkey) the day closes. A job runs `tick()` every minute; `close_day()` acts only once `game.closes_at` has passed, so a repeated run does nothing and a missed run is caught up on the next minute. Ties are broken by an md5 lot anyone can recompute. Then the most-voted invasion happens (ties by lot, no votes means peace) and the target empire's whole territory goes to the winner.
+3. Then the most-backed rebellion succeeds if at least 40% of that day's voters backed it (`settings.rebel_share`).
 4. The site generates a shareable "map of the day" image (1200×675) after every close.
 
 ## Setup (about 20–30 minutes, all free tiers)
@@ -38,7 +38,7 @@ Any static host works. Options:
 Then in Supabase **Authentication > URL Configuration**, set **Site URL** to your site's address and add it to **Redirect URLs**.
 
 ### 4. Try it
-Sign in, vote, then close the day by hand in the SQL Editor: `select public.close_day();`
+Sign in, vote, then close the day by hand in the SQL Editor: `update public.game set closes_at = now(); select public.tick();`
 
 ## Automatic database updates
 Database changes live in `db/migrations/` as numbered SQL files. On every push to `main` that touches them, the **Database migrations** GitHub Action applies the new files to Supabase (`scripts/migrate.sh`, tracked in `ops.migrations`). It needs one repository secret:
@@ -50,17 +50,21 @@ To change the database, add a new file such as `db/migrations/0004_something.sql
 ## Admin (SQL Editor)
 - Today's votes (admin only; hidden from players until closing): `select * from public.tally(); select * from public.rebel_tally();`
 - Rebellion threshold (e.g. 30%): `update public.settings set rebel_share = 0.3;`
-- Closing time (e.g. 20:00 UTC): `select cron.schedule('dunya-fethi-gun-sonu', '0 20 * * *', 'select public.close_day()');`
+- Closing hour (e.g. 20:00 UTC), from the next day on: `update public.settings set close_hour_utc = 20;`
+- Check the minute job: `select status, start_time from cron.job_run_details order by start_time desc limit 5;`
 - Change the launch time: `update public.game set starts_at = '2027-01-01 00:00:00+03';`
 - Restart the game:
   ```sql
   delete from public.votes; delete from public.rebels; delete from public.predictions; delete from public.log;
   update public.owners set emp = t;
-  update public.game set day = 1, winner = null, started_at = now();
+  update public.game set day = 1, winner = null, started_at = now(), closes_at = public.next_close(greatest(now(), starts_at));
+  select public.tick();
   ```
 
 ## Notes
 - Secret ballot: players never see vote counts while voting is open; after closing the chronicle shows the result and totals. Who voted for what is never shown.
 - Rules (neighbors, game over, rebellion eligibility) are also enforced in the database.
+- Load: visitors poll one cached row (`public.pulse`, refreshed every minute) every ~2 minutes with jitter. The map and chronicle come from `data/state.json`, written by the **Publish map state** Action after each close and served by GitHub Pages; the database is used only until that file is current. Libraries are served from `vendor/`, not a CDN.
+- Only Google accounts can vote (checked in the database), and a vote can be changed at most once every 2 seconds.
 - Supabase's free plan covers 50,000 monthly active users.
 - With rebellions the game can take noticeably longer than 189 days; raise `rebel_share` to speed it up.

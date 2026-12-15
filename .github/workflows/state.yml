@@ -1,0 +1,33 @@
+name: Publish map state
+
+# After each daily close (18:00 UTC) the map is written to data/state.json, which GitHub Pages
+# serves for free. Scheduled runs can start late, so there are a few tries; the site falls back
+# to the database until the file is current.
+on:
+  schedule:
+    - cron: '3 18 * * *'
+    - cron: '20 18 * * *'
+    - cron: '45 18 * * *'
+  workflow_dispatch:
+
+concurrency: state
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export map state from Supabase
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash scripts/export-state.sh
+      - name: Commit if changed
+        run: |
+          git add data/state.json
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Map state after the daily close"
+          git push

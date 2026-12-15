@@ -144,7 +144,7 @@ img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin
   <li>Everyone gets <b>1 vote a day</b>: pick an attacker and one of its neighbors as the target. You can change your vote until the day ends.</li>
   <li>Voting is <b>secret</b>: nobody sees any counts until the day closes. Then the most-voted invasion happens; ties are decided by lot.</li>
   <li>The winner swallows <b>all the territory</b> of the target empire, and the map takes on its color.</li>
-  <li><b>Rebellion:</b> you also get a second daily vote. A swallowed country wins back its independence if at least 25% of the day's voters back it. At most one rebellion succeeds per day.</li>
+  <li><b>Rebellion:</b> you also get a second daily vote. A swallowed country wins back its independence if at least 40% of the day's voters back it. At most one rebellion succeeds per day.</li>
   <li>Neighbors share a land border. Islands and countries with a single neighbor are linked by sea to the nearest countries.</li>
   <li>Dependent territories (Greenland, Puerto Rico and others) and disputed areas are not in play and stay gray.</li>
   <li><b>Homeland:</b> pick one country once. If it gets swallowed you stay loyal to it, and it counts as a citizen of whichever empire rules it.</li>
@@ -232,9 +232,9 @@ function genCand(){
  S.cand=pick.map((p,i)=>({a:p[0],t:p[1],v:Math.round(S.bots*w[i]/ws)}));
  // rebellion: some simulated players back swallowed countries
  const occ=play.filter(n=>owner(n)!==n);S.rcand=[];
- for(let k=0;k<Math.min(3,occ.length);k++){const t=occ.splice(Math.floor(r()*occ.length),1)[0];S.rcand.push({t,v:Math.round(S.bots*Math.pow(r(),1.4)*0.32)})}
+ for(let k=0;k<Math.min(3,occ.length);k++){const t=occ.splice(Math.floor(r()*occ.length),1)[0];S.rcand.push({t,v:Math.round(S.bots*Math.pow(r(),1.4)*0.5)})}
 }
-const REBEL=0.25;
+const REBEL=0.40;
 function rtally(){
  const l=(S.rcand||[]).filter(c=>owner(c.t)!==c.t).map(c=>({...c,me:false}));
  if(S.myR&&owner(S.myR)!==S.myR){let f=l.find(c=>c.t===S.myR);if(!f){f={t:S.myR,v:0};l.push(f)}f.v++;f.me=true}
@@ -373,7 +373,7 @@ function viewDay(d){
 function stopPlay(){if(hTimer){clearInterval(hTimer);hTimer=null;const b=$('#hPlay');if(b)b.textContent='Play'}}
 function rebelHTML(){
  const occ=play.filter(n=>owner(n)!==n).sort((a,b)=>a.localeCompare(b,'en'));const R=rtally();
- return `<h3>Rebellion</h3><p class="note">A swallowed country wins back its independence if at least 25% of the day's voters back it. This is a second vote, separate from your invasion vote.</p>
+ return `<h3>Rebellion</h3><p class="note">A swallowed country wins back its independence if at least 40% of the day's voters back it. This is a second vote, separate from your invasion vote.</p>
  ${occ.length?`<div class="pick" style="grid-template-columns:minmax(0,1fr) auto"><label>Should break free<select id="sR"><option value="">Choose a country…</option>${occ.map(n=>`<option ${n===S.myR?'selected':''} value="${esc(n)}">${esc(n)} · ruled by ${esc(owner(n))}</option>`).join('')}</select></label>${S.myR?'<button class="btn" id="unR">Withdraw</button>':''}</div>`:'<p class="note">No country has been swallowed yet.</p>'}
  <p class="note">Today a rebellion needs at least ${fmt(R.need)} backers. Backing stays secret until closing.</p>`;
 }

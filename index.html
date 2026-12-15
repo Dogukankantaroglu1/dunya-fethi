@@ -151,7 +151,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
   <li>Sign in with Google. You get <b>1 vote a day</b>: pick an attacker and one of its neighbors as the target. You can change your vote until voting closes.</li>
   <li>The game starts on <b>1 January 2027</b> at midnight Turkey time. Voting closes every day at <b>18:00 UTC</b> (21:00 in Turkey). The most-voted invasion happens; ties are decided by lot. If nobody votes, it is a day of peace.</li>
   <li>The winner swallows <b>all the territory</b> of the target empire, and the map takes on its color.</li>
-  <li><b>Rebellion:</b> you also get a second daily vote. A swallowed country wins back its independence if at least 25% of the day's voters back it. At most one rebellion succeeds per day.</li>
+  <li><b>Rebellion:</b> you also get a second daily vote. A swallowed country wins back its independence if at least 40% of the day's voters back it. At most one rebellion succeeds per day.</li>
   <li>Neighbors share a land border. Islands and countries with a single neighbor are linked by sea to the nearest countries.</li>
   <li>The map is the world of 1999. Dependent territories (Greenland, Puerto Rico and others) and disputed areas are not in play and stay gray.</li>
   <li><b>Homeland:</b> pick one country once. If it gets swallowed you stay loyal to it, and it counts as a citizen of whichever empire rules it.</li>
@@ -162,9 +162,9 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
  <p class="note">Voting is secret. Nobody sees any vote counts until voting closes; then only the result and the totals are published. Who voted for what is never shown.</p>
 </template>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="vendor/supabase.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

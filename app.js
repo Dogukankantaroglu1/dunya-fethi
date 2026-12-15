@@ -75,18 +75,25 @@ let tt;function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.classList
 
 // --- server ---
 // Heavy queries (owners, chronicle) run only on first load and when the day changes.
+// Every visitor polls one cached row (pulse). The map and chronicle come from data/state.json on
+// GitHub Pages, written after each close; the database is only asked when that file is not updated yet.
 async function refresh(){
  if(!sb||document.hidden&&loaded)return;
  const prevDay=G.day;
- const [g,t]=await Promise.all([sb.from('game').select('day,winner,starts_at').eq('id',1).single(),sb.rpc('day_stats')]);
- const e1=g.error||t.error;if(e1){toast('Could not reach the server: '+e1.message,4000);return}
- G=g.data;ST=(t.data&&t.data[0])||{voters:0,need:1};
+ const g=await sb.from('pulse').select('day,winner,starts_at,closes_at,voters,need').eq('id',1).single();
+ if(g.error){toast('Could not reach the server: '+g.error.message,4000);return}
+ G=g.data;ST={voters:G.voters,need:G.need};
  const changed=loaded&&G.day!==prevDay;
  if(!loaded||changed){
-  const [o,l]=await Promise.all([sb.from('owners').select('t,emp'),sb.from('log').select('*').order('day')]);
-  if(o.error||l.error){toast('Could not reach the server: '+(o.error||l.error).message,4000);return}
-  LOG=l.data;const so={};for(const r of o.data)so[r.t]=r.emp;VIEW=null;replayColors(so);
-  await Promise.all([loadMine(),loadCit()]);
+  let st=null;try{const r=await fetch('data/state.json?d='+G.day,{cache:'no-cache'});if(r.ok)st=await r.json()}catch(e){}
+  if(st&&st.day===G.day){LOG=st.log;CIT=st.citizens||{};VIEW=null;replayColors(st.owners)}
+  else{
+   const [o,l]=await Promise.all([sb.from('owners').select('t,emp'),sb.from('log').select('*').order('day')]);
+   if(o.error||l.error){toast('Could not reach the server: '+(o.error||l.error).message,4000);return}
+   LOG=l.data;const so={};for(const r of o.data)so[r.t]=r.emp;VIEW=null;replayColors(so);
+   await loadCit();
+  }
+  await loadMine();
   if(changed)pickA=pickT=null;
  }
  const last=LOG[LOG.length-1];
@@ -109,7 +116,7 @@ async function vote(a,t){
  const r=await sb.rpc('cast_vote',{p_a:a,p_t:t});busy=false;
  if(r.error){toast(r.error.message,3500);return}
  MY={a,t};pickA=a;pickT=t;
- await stats();
+
  paint();render();toast('Vote saved');
 }
 async function rebel(t){
@@ -119,13 +126,14 @@ async function rebel(t){
  const r=t?await sb.rpc('cast_rebel',{p_t:t}):await sb.rpc('cancel_rebel');busy=false;
  if(r.error){toast(r.error.message,3500);return}
  MYR=t||null;
- await stats();
+
  render();toast(t?'Rebellion vote saved':'Rebellion vote withdrawn');
 }
 const eventText=g=>(g.a?`${g.a} swallowed ${g.t}.`:'A day of peace, no invasion.')+(g.r?` ${g.r} rebelled against ${g.rfrom} and won its independence.`:'');
 async function loadCit(){if(!sb)return;const c=await sb.rpc('citizens');if(!c.error){CIT={};for(const r of c.data)CIT[r.emp]=Number(r.n)}}
 async function setHome(t){
  if(!t||!sb)return;if(!USER){login();return}
+ if(!confirm(`Make ${t} your homeland? You cannot change it later.`))return;
  const r=await sb.rpc('set_homeland',{p_t:t});if(r.error){toast(r.error.message,3500);return}
  await Promise.all([loadMine(),loadCit()]);render();toast('Welcome, citizen of '+t);
 }
@@ -141,7 +149,6 @@ function viewDay(d){
  const b=$('#hLive');if(b)b.hidden=d==null;
 }
 function stopPlay(){if(hTimer){clearInterval(hTimer);hTimer=null;const b=$('#hPlay');if(b)b.textContent='Play'}}
-async function stats(){const t=await sb.rpc('day_stats');if(!t.error&&t.data&&t.data[0])ST=t.data[0]}
 function login(){sb&&sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})}
 
 function renderAuth(){
@@ -185,7 +192,7 @@ function clickTerr(n){
 // --- panel ---
 function clock(){
  const now=Date.now(),d=new Date(now);
- let t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),CLOSE_UTC_HOUR);if(t<=now)t+=864e5;
+ let t=Date.parse(G.closes_at);if(!(t>now)){t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),CLOSE_UTC_HOUR);if(t<=now)t+=864e5}
  const m=Math.max(0,Math.floor((t-now)/6e4));
  const loc=new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
  return `Voting closes at ${loc} · <b>${Math.floor(m/60)}h ${m%60}m</b> left`;
@@ -247,7 +254,7 @@ function predHTML(){
 function rebelHTML(){
  const occ=play.filter(n=>owner(n)!==n).sort((a,b)=>a.localeCompare(b,'en'));
  const need=Number(ST.need);
- return `<h3>Rebellion</h3><p class="note">A swallowed country wins back its independence if at least 25% of the day's voters back it. This is a second vote, separate from your invasion vote.</p>
+ return `<h3>Rebellion</h3><p class="note">A swallowed country wins back its independence if at least 40% of the day's voters back it. This is a second vote, separate from your invasion vote.</p>
  ${occ.length?`<div class="pick" style="grid-template-columns:minmax(0,1fr) auto"><label>Should break free<select id="sR"><option value="">Choose a country…</option>${occ.map(n=>`<option ${n===MYR?'selected':''} value="${esc(n)}">${esc(n)} · ruled by ${esc(owner(n))}</option>`).join('')}</select></label>${MYR?'<button class="btn" id="unR">Withdraw</button>':''}</div>`:'<p class="note">No country has been swallowed yet.</p>'}
  ${MYR?`<div class="mine">Your rebellion vote: <b>${esc(MYR)}</b> should break free</div>`:''}
  <p class="note">Today a rebellion needs at least ${fmt(need)} ${need===1?'backer':'backers'}. Backing stays secret until closing.</p>`;
@@ -338,16 +345,21 @@ async function boot(){
  const s=await sb.auth.getSession();USER=s.data.session?.user||null;
  sb.auth.onAuthStateChange((ev,sess)=>{const u=sess?.user||null;if((u&&u.id)===(USER&&USER.id))return;USER=u;loadMine().then(()=>{paint();render()})});
  await refresh();
- setInterval(refresh,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ // Poll every 2 minutes with jitter, so thousands of open tabs do not hit the server at the same moment.
+ const poll=()=>setTimeout(async()=>{await refresh();poll()},100000+Math.random()*40000);poll();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ // After the daily close, each tab reloads at a random moment in the next 2 minutes.
+ let closeT=null;const armClose=()=>{clearTimeout(closeT);const t=Date.parse(G.closes_at);if(!t)return;
+  closeT=setTimeout(async()=>{await refresh();armClose()},Math.max(0,t-Date.now())+30000+Math.random()*90000)};armClose();
  let wasPre=pre();
  const tick=()=>{const now=Date.now(),d=new Date(now),P=pre();
   if(wasPre&&!P){wasPre=false;refresh()}
-  let t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),CLOSE_UTC_HOUR);if(t<=now)t+=864e5;
+  let t=Date.parse(G.closes_at);if(!(t>now)){t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),CLOSE_UTC_HOUR);if(t<=now)t+=864e5}
   if(P)t=Date.parse(G.starts_at);
   const x=Math.floor((t-now)/1e3),hms=`${String(Math.floor(x/3600)%24).padStart(P?2:1,'0')}:${String(Math.floor(x/60)%60).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;
   $('#kClose').textContent=G.winner?'–':P?`${Math.floor(x/86400)}d ${hms}`:`${Math.floor(x/3600)}:${hms.slice(hms.indexOf(':')+1)}`;
-  $('#kCloseL').textContent=P?'Launches in':'Voting closes in'};tick();setInterval(tick,1000);
- setInterval(async()=>{if(!sb||document.hidden||!loaded)return;await stats();const s=$('#liveN');if(s)s.textContent=fmt(Number(ST.voters))},20000);
+  $('#kCloseL').textContent=P?'Launches in':'Voting closes in';
+  if(!P&&!G.winner&&Date.parse(G.closes_at)<=now){$('#kClose').textContent='…';$('#kCloseL').textContent='Counting votes'}};tick();setInterval(tick,1000);
 }
 boot().catch(e=>{$('#hint').textContent='Failed to load: '+e.message});
 }

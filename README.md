@@ -1,6 +1,8 @@
 # World Conquest
 
-Every day, everyone votes: **who should invade whom today?** The winner swallows its neighbor and the map changes color. Swallowed countries can rebel and win back their independence. In the end, one empire remains. The map is the world of 1999 (190 states), with a ticker of real 1999 events.
+Every day, everyone votes: **who should invade whom today?** The winner swallows its neighbor and the map changes color. Swallowed countries can rebel and win back their independence. In the end, one empire remains. **Launch: 1 January 2027, midnight Turkey time.**
+
+Players pick a permanent homeland, build daily voting streaks, predict the day's conqueror to earn badges (Seer, Strategist, Oracle, Prophet), and can rewind the map to any past day. Voting is secret until the daily close. The map is the world of 1999 (190 states), with a ticker of real 1999 events.
 
 - `index.html`, `app.js`, `config.js`: the multiplayer site (Google sign-in, Supabase)
 - `supabase.sql`: database, vote rules and the daily close at 18:00 UTC
@@ -49,9 +51,10 @@ To change the database, add a new file such as `db/migrations/0004_something.sql
 - Today's votes (admin only; hidden from players until closing): `select * from public.tally(); select * from public.rebel_tally();`
 - Rebellion threshold (e.g. 30%): `update public.settings set rebel_share = 0.3;`
 - Closing time (e.g. 20:00 UTC): `select cron.schedule('dunya-fethi-gun-sonu', '0 20 * * *', 'select public.close_day()');`
+- Change the launch time: `update public.game set starts_at = '2027-01-01 00:00:00+03';`
 - Restart the game:
   ```sql
-  delete from public.votes; delete from public.rebels; delete from public.log;
+  delete from public.votes; delete from public.rebels; delete from public.predictions; delete from public.log;
   update public.owners set emp = t;
   update public.game set day = 1, winner = null, started_at = now();
   ```

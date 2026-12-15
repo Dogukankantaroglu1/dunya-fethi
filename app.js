@@ -38,6 +38,11 @@ const sb=C.url&&C.key&&window.supabase?window.supabase.createClient(C.url,C.key)
 
 let topo,geoms,feats=[],byN={},adj={},area={},play=[],path,svg,gMap,dots,kNow=1;
 let own={},col={},G={day:1,winner:null},LOG=[],ST={voters:0,need:1},MY=null,MYR=null,USER=null;
+const pre=()=>!!(G.starts_at&&Date.now()<Date.parse(G.starts_at));
+let PROF=null,MYP=null,CIT={},SOWN=null,VIEW=null,hTimer=null;
+const BADGES=[[15,'Prophet'],[7,'Oracle'],[3,'Strategist'],[1,'Seer']];
+const badge=c=>(BADGES.find(b=>c>=b[0])||[])[1];
+const nextBadge=c=>[...BADGES].reverse().find(b=>c<b[0]);
 let tab='vote',pickA=null,pickT=null,busy=false,loaded=false;
 
 const owner=n=>own[n]||n;
@@ -55,9 +60,11 @@ function colorAll(){
 function fixColors(e){
  for(const o of nbE(e)){if(col[o]!==col[e])continue;const used=new Set(nbE(o).map(x=>col[x]));let c=col[o];for(let k=0;k<PAL.length&&used.has(c);k++)c=(c+1)%PAL.length;col[o]=c}
 }
-function replayColors(serverOwn){
+function replayColors(serverOwn,upto=Infinity){
+ if(serverOwn)SOWN=serverOwn;
  own={};col={};colorAll();
  for(const g of [...LOG].sort((a,b)=>a.day-b.day)){
+  if(g.day>upto)break;
   if(g.a){for(const n of play)if(owner(n)===g.t)own[n]=g.a;delete col[g.t];fixColors(g.a)}
   if(g.r){own[g.r]=g.r;const used=new Set(nbE(g.r).map(x=>col[x]));let c=hash(g.r)%PAL.length;for(let k=0;k<PAL.length&&used.has(c);k++)c=(c+1)%PAL.length;col[g.r]=c}
  }
@@ -71,15 +78,15 @@ let tt;function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.classList
 async function refresh(){
  if(!sb||document.hidden&&loaded)return;
  const prevDay=G.day;
- const [g,t]=await Promise.all([sb.from('game').select('day,winner').eq('id',1).single(),sb.rpc('day_stats')]);
+ const [g,t]=await Promise.all([sb.from('game').select('day,winner,starts_at').eq('id',1).single(),sb.rpc('day_stats')]);
  const e1=g.error||t.error;if(e1){toast('Could not reach the server: '+e1.message,4000);return}
  G=g.data;ST=(t.data&&t.data[0])||{voters:0,need:1};
  const changed=loaded&&G.day!==prevDay;
  if(!loaded||changed){
   const [o,l]=await Promise.all([sb.from('owners').select('t,emp'),sb.from('log').select('*').order('day')]);
   if(o.error||l.error){toast('Could not reach the server: '+(o.error||l.error).message,4000);return}
-  LOG=l.data;const so={};for(const r of o.data)so[r.t]=r.emp;replayColors(so);
-  await loadMine();
+  LOG=l.data;const so={};for(const r of o.data)so[r.t]=r.emp;VIEW=null;replayColors(so);
+  await Promise.all([loadMine(),loadCit()]);
   if(changed)pickA=pickT=null;
  }
  const last=LOG[LOG.length-1];
@@ -88,8 +95,10 @@ async function refresh(){
  loaded=true;
 }
 async function loadMine(){
- MY=null;MYR=null;if(!sb||!USER)return;
- const [r,q]=await Promise.all([sb.from('votes').select('a,t').eq('day',G.day).maybeSingle(),sb.from('rebels').select('t').eq('day',G.day).maybeSingle()]);
+ MY=null;MYR=null;MYP=null;PROF=null;if(!sb||!USER)return;
+ const [r,q,ms,pr]=await Promise.all([sb.from('votes').select('a,t').eq('day',G.day).maybeSingle(),sb.from('rebels').select('t').eq('day',G.day).maybeSingle(),sb.rpc('my_stats'),sb.from('predictions').select('emp').eq('day',G.day).maybeSingle()]);
+ if(!ms.error&&ms.data)PROF=ms.data[0]||null;
+ if(!pr.error&&pr.data)MYP=pr.data.emp;
  if(!r.error&&r.data)MY=r.data;
  if(!q.error&&q.data)MYR=q.data.t;
 }
@@ -114,6 +123,24 @@ async function rebel(t){
  render();toast(t?'Rebellion vote saved':'Rebellion vote withdrawn');
 }
 const eventText=g=>(g.a?`${g.a} swallowed ${g.t}.`:'A day of peace, no invasion.')+(g.r?` ${g.r} rebelled against ${g.rfrom} and won its independence.`:'');
+async function loadCit(){if(!sb)return;const c=await sb.rpc('citizens');if(!c.error){CIT={};for(const r of c.data)CIT[r.emp]=Number(r.n)}}
+async function setHome(t){
+ if(!t||!sb)return;if(!USER){login();return}
+ const r=await sb.rpc('set_homeland',{p_t:t});if(r.error){toast(r.error.message,3500);return}
+ await Promise.all([loadMine(),loadCit()]);render();toast('Welcome, citizen of '+t);
+}
+async function predictE(e){
+ if(!e||!sb)return;if(!USER){login();return}
+ const r=await sb.rpc('predict',{p_emp:e});if(r.error){toast(r.error.message,3500);return}
+ MYP=e;render();toast('Prediction locked in');
+}
+function viewDay(d){
+ VIEW=d;if(d==null)replayColors(SOWN);else replayColors(null,d);
+ pickA=pickT=null;paint();
+ const l=$('#hLbl');if(l)l.textContent=d==null?'Today':d===0?'Before day 1':'After day '+d;
+ const b=$('#hLive');if(b)b.hidden=d==null;
+}
+function stopPlay(){if(hTimer){clearInterval(hTimer);hTimer=null;const b=$('#hPlay');if(b)b.textContent='Play'}}
 async function stats(){const t=await sb.rpc('day_stats');if(!t.error&&t.data&&t.data[0])ST=t.data[0]}
 function login(){sb&&sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}})}
 
@@ -144,10 +171,10 @@ function paint(flash){
  const ks=Object.keys(em),top=ks.reduce((a,b)=>em[a].length>=em[b].length?a:b);
  $('#kDay').textContent=G.day;$('#kLeft').textContent=ks.length;
  $('#kTop').textContent=em[top].length>1?`${top} · ${em[top].length}`:'–';
- $('#hint').textContent=pickA?(pickT?`${pickA} → ${pickT}`:`${pickA} selected. Now pick a highlighted neighbor.`):'Tap a country to choose the attacker.';
+ $('#hint').textContent=pre()&&VIEW==null?'The war begins on 1 January 2027. Pick your homeland.':VIEW!=null?(VIEW===0?'The world before the first conquest':`The world after day ${VIEW}`):pickA?(pickT?`${pickA} → ${pickT}`:`${pickA} selected. Now pick a highlighted neighbor.`):'Tap a country to choose the attacker.';
 }
 function clickTerr(n){
- if(G.winner)return;
+ if(G.winner||VIEW!=null||pre())return;
  const e=owner(n);
  if(pickA&&e!==pickA&&nbE(pickA).includes(e))pickT=e;
  else if(pickA===e)pickA=pickT=null;
@@ -171,12 +198,12 @@ function render(){
  if(tab==='emp'){
   const TA=eArea(play);
   const l=ks.sort((a,b)=>em[b].length-em[a].length||eArea(em[b])-eArea(em[a]));
-  P.innerHTML=`<h2>Rankings</h2><p class="note">${ks.length} empires still standing. The percentage is their share of the world's land.</p>
-  <div class="lb">${l.slice(0,40).map((e,i)=>`<div><em>${i+1}</em><span><i class="sw" style="background:${colOf(e)}"></i>${esc(e)}</span><em>${em[e].length} ${em[e].length>1?'countries':'country'} · ${(eArea(em[e])/TA*100).toFixed(1)}%</em></div>`).join('')}</div>${l.length>40?`<p class="note">and ${l.length-40} more independent states.</p>`:''}`;
+  P.innerHTML=`<h2>Rankings</h2><p class="note">${ks.length} empires still standing. Citizens are players whose homeland lies inside the empire; the percentage is its share of the world's land.</p>
+  <div class="lb">${l.slice(0,40).map((e,i)=>`<div><em>${i+1}</em><span><i class="sw" style="background:${colOf(e)}"></i>${esc(e)}</span><em>${em[e].length} ${em[e].length>1?'countries':'country'}${CIT[e]?` · ${fmt(CIT[e])} ${CIT[e]>1?'citizens':'citizen'}`:''} · ${(eArea(em[e])/TA*100).toFixed(1)}%</em></div>`).join('')}</div>${l.length>40?`<p class="note">and ${l.length-40} more independent states.</p>`:''}`;
   return;
  }
  if(tab==='log'){
-  P.innerHTML='<h2>Chronicle</h2>'+(LOG.length?`<div class="log">${[...LOG].reverse().map(g=>`<p><b>Day ${g.day}:</b> ${g.a?`${esc(g.a)} swallowed ${esc(g.t)}${g.n>1?` (${g.n} countries)`:''}.`:'A day of peace, no invasion.'}${g.a?`<small>${fmt(g.v)} of ${fmt(g.tot)} votes · ${Math.round(g.v/Math.max(1,g.tot)*100)}%${g.tie?' · tie, decided by lot':''}</small>`:''}${g.r?`<span class="reb">Rebellion: ${esc(g.r)} broke free from ${esc(g.rfrom)} (${fmt(g.rv)} votes).</span>`:''}</p>`).join('')}</div>`:'<p class="note">No conquests yet. The first vote closes today.</p>');
+  P.innerHTML='<h2>Chronicle</h2>'+(LOG.length?`<div class="hist"><p class="note">Drag to rewind the map to any day.</p><div class="hrow"><button class="btn sm" id="hPlay">Play</button><input type="range" id="hDay" min="0" max="${LOG.length}" value="${VIEW??LOG.length}" aria-label="Day"><b id="hLbl">${VIEW==null?'Today':VIEW===0?'Before day 1':'After day '+VIEW}</b></div><button class="btn sm" id="hLive" ${VIEW==null?'hidden':''}>Back to today</button></div>`:'')+(LOG.length?`<div class="log">${[...LOG].reverse().map(g=>`<p><b>Day ${g.day}:</b> ${g.a?`${esc(g.a)} swallowed ${esc(g.t)}${g.n>1?` (${g.n} countries)`:''}.`:'A day of peace, no invasion.'}${g.a?`<small>${fmt(g.v)} of ${fmt(g.tot)} votes · ${Math.round(g.v/Math.max(1,g.tot)*100)}%${g.tie?' · tie, decided by lot':''}</small>`:''}${g.r?`<span class="reb">Rebellion: ${esc(g.r)} broke free from ${esc(g.rfrom)} (${fmt(g.rv)} votes).</span>`:''}</p>`).join('')}</div>`:'<p class="note">No conquests yet. The first vote closes today.</p>');
   return;
  }
  if(tab==='card'){renderCard(P);return}
@@ -190,14 +217,32 @@ function render(){
  const opts=(list,v,ph)=>`<option value="">${ph}</option>`+list.map(e=>`<option ${e===v?'selected':''} value="${esc(e)}">${esc(e)}${em[e].length>1?` (${em[e].length})`:''}</option>`).join('');
  const same=MY&&pickA===MY.a&&pickT===MY.t;
  const url=location.origin+location.pathname;
- const tw=MY?`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I cast my secret vote in World Conquest, day ${G.day}. Who should invade whom on the 1999 map?`)}&url=${encodeURIComponent(url)}`:'';
- P.innerHTML=`<p class="clock">${clock()}</p><h2>Who should invade whom today?</h2><p class="note">Day ${G.day}. Pick on the map or from the lists. You can change your vote until voting closes.</p>
+ const tw=MY?`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I cast my secret vote in World Conquest, day ${G.day}${PROF&&PROF.streak>1?` (${PROF.streak}-day streak)`:''}${PROF&&PROF.homeland?`, fighting for ${PROF.homeland}`:''}. Who should invade whom on the 1999 map?`)}&url=${encodeURIComponent(url)}`:'';
+ if(pre()){
+  const tw=`https://twitter.com/intent/tweet?text=${encodeURIComponent(`World Conquest starts on 1 January 2027: every day the internet votes who invades whom on the 1999 world map, until one empire is left.${PROF&&PROF.homeland?` I'm fighting for ${PROF.homeland}.`:''} Pick your homeland:`)}&url=${encodeURIComponent(location.origin+location.pathname)}`;
+  P.innerHTML=`${youHTML()}<div class="launch"><small>The war begins</small><b>1 January 2027</b><p>The first vote opens at midnight, Turkey time. Pick your homeland now so you are ready for day one.</p><a class="share" href="${esc(tw)}" target="_blank" rel="noopener">Invite friends on X</a></div>`;
+  return;
+ }
+ P.innerHTML=`${youHTML()}<h2>Who should invade whom today?</h2><p class="note">Day ${G.day}. Pick on the map or from the lists. You can change your vote until voting closes.</p>
  <div class="pick"><label>Attacker<select id="sA">${opts([...ks].sort((a,b)=>a.localeCompare(b,'en')),pickA,'Choose…')}</select></label><span class="arr">→</span>
  <label>Target<select id="sT" ${pickA?'':'disabled'}>${opts(tg,pickT,pickA?'Choose a neighbor…':'Attacker first')}</select></label></div>
  ${USER?`<button class="btn red wide" id="vote" ${pickA&&pickT&&!same?'':'disabled'}>${MY?(same?'Your vote':'Change my vote'):'Cast my vote'}</button>`:`<button class="btn red wide" id="login">Sign in with Google to vote</button>`}
  ${MY?`<div class="mine">Your vote: <b>${esc(MY.a)} → ${esc(MY.t)}</b><a class="share" href="${esc(tw)}" target="_blank" rel="noopener">Share on X</a></div>`:''}
- <div class="secret"><b>Secret ballot.</b> Nobody can see the votes until voting closes, so no one can follow the crowd. ${fmt(tot)} ${tot===1?'person has':'people have'} voted today.</div>
+ <div class="secret"><b>Secret ballot.</b> Nobody can see the votes until voting closes, so no one can follow the crowd. <b id="liveN">${fmt(tot)}</b> ${tot===1?'person has':'people have'} voted today.</div>
+ ${predHTML()}
  ${rebelHTML()}`;
+}
+function youHTML(){
+ if(!USER)return `<div class="you"><div><small>Pick a homeland, build a streak, earn badges</small><b>Sign in to join the game</b></div></div><button class="btn red wide" id="login" style="margin:-6px 0 18px">Sign in with Google</button>`;
+ const h=PROF&&PROF.homeland,st=PROF?PROF.streak:0,c=PROF?PROF.correct:0,b=badge(c);
+ const home=h?`<div><small>Homeland</small><b>${esc(h)}</b>${owner(h)!==h?`<span>ruled by ${esc(owner(h))}</span>`:'<span>independent</span>'}</div>`:'';
+ return `<div class="you">${home}<div><small>Streak</small><b>${st} ${st===1?'day':'days'}</b><span>${PROF&&PROF.voted_today?'voted today':'vote today to keep it'}</span></div><div><small>Predictions</small><b>${c} right</b><span>${b?esc(b):'no badge yet'}</span></div></div>${h?'':`<div class="homepick"><label>Choose your homeland. This is permanent: if it gets swallowed, you stay loyal to it.<select id="sH"><option value="">Choose a country…</option>${[...play].sort((a,b)=>a.localeCompare(b,'en')).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label><button class="btn red" id="setH">Make it my homeland</button></div>`}`;
+}
+function predHTML(){
+ const ks=Object.keys(empires()).sort((a,b)=>a.localeCompare(b,'en')),c=PROF?PROF.correct:0,nb=nextBadge(c);
+ return `<h3>Prediction</h3><p class="note">Which empire will conquer today? Guess right to earn badges: Seer (1), Strategist (3), Oracle (7), Prophet (15). Predictions are secret too.</p>
+ <div class="pick" style="grid-template-columns:minmax(0,1fr)"><label>Today's conqueror will be<select id="sP" ${USER?'':'disabled'}><option value="">Choose an empire…</option>${ks.map(e=>`<option ${e===MYP?'selected':''} value="${esc(e)}">${esc(e)}</option>`).join('')}</select></label></div>
+ ${MYP?`<div class="mine">Your prediction: <b>${esc(MYP)}</b> conquers today${nb?` · ${nb[0]-c} more right for ${nb[1]}`:''}</div>`:''}`;
 }
 function rebelHTML(){
  const occ=play.filter(n=>owner(n)!==n).sort((a,b)=>a.localeCompare(b,'en'));
@@ -229,7 +274,10 @@ function renderCard(P){
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.t&&b.closest('.tabs')){tab=b.dataset.t;render();return}
+ if(b.dataset.t&&b.closest('.tabs')){if(b.dataset.t!=='log'&&VIEW!=null){stopPlay();viewDay(null)}tab=b.dataset.t;render();return}
+ if(b.id==='setH'){setHome($('#sH').value);return}
+ if(b.id==='hLive'){stopPlay();viewDay(null);const r=$('#hDay');if(r)r.value=r.max;return}
+ if(b.id==='hPlay'){if(hTimer){stopPlay();return}const r=$('#hDay');let d=VIEW==null||VIEW>=LOG.length?0:VIEW;b.textContent='Pause';viewDay(d);r.value=d;hTimer=setInterval(()=>{d++;if(d>=LOG.length){stopPlay();viewDay(null);r.value=r.max;return}viewDay(d);r.value=d},450);return}
  if(b.id==='login'){login();return}
  if(b.id==='logout'){sb.auth.signOut();return}
  if(b.dataset.a){vote(b.dataset.a,b.dataset.t);return}
@@ -237,9 +285,11 @@ document.addEventListener('click',e=>{
  if(b.id==='unR'){rebel(null);return}
  if(b.id==='vote'&&pickA&&pickT){vote(pickA,pickT);return}
 });
+document.addEventListener('input',e=>{if(e.target.id==='hDay'){stopPlay();const v=+e.target.value;viewDay(v>=LOG.length?null:v)}});
 document.addEventListener('change',e=>{
  if(e.target.id==='sA'){pickA=e.target.value||null;pickT=null}
  else if(e.target.id==='sT'){pickT=e.target.value||null}
+ else if(e.target.id==='sP'){predictE(e.target.value);return}
  else if(e.target.id==='sR'){if(e.target.value)rebel(e.target.value);return}
  else return;
  paint();render();
@@ -289,7 +339,15 @@ async function boot(){
  sb.auth.onAuthStateChange((ev,sess)=>{const u=sess?.user||null;if((u&&u.id)===(USER&&USER.id))return;USER=u;loadMine().then(()=>{paint();render()})});
  await refresh();
  setInterval(refresh,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
- setInterval(()=>{const c=$('.clock');if(c)c.innerHTML=clock()},30000);
+ let wasPre=pre();
+ const tick=()=>{const now=Date.now(),d=new Date(now),P=pre();
+  if(wasPre&&!P){wasPre=false;refresh()}
+  let t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),CLOSE_UTC_HOUR);if(t<=now)t+=864e5;
+  if(P)t=Date.parse(G.starts_at);
+  const x=Math.floor((t-now)/1e3),hms=`${String(Math.floor(x/3600)%24).padStart(P?2:1,'0')}:${String(Math.floor(x/60)%60).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;
+  $('#kClose').textContent=G.winner?'–':P?`${Math.floor(x/86400)}d ${hms}`:`${Math.floor(x/3600)}:${hms.slice(hms.indexOf(':')+1)}`;
+  $('#kCloseL').textContent=P?'Launches in':'Voting closes in'};tick();setInterval(tick,1000);
+ setInterval(async()=>{if(!sb||document.hidden||!loaded)return;await stats();const s=$('#liveN');if(s)s.textContent=fmt(Number(ST.voters))},20000);
 }
 boot().catch(e=>{$('#hint').textContent='Failed to load: '+e.message});
 }

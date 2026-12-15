@@ -108,6 +108,15 @@ img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin
 #newsTxt.fade{opacity:0}
 @media(max-width:900px){.news{margin:8px 12px 0}#newsTxt{white-space:normal}}
 .secret{background:var(--fill);border-radius:14px;padding:12px 14px;font-size:15px;margin:22px 0 4px}
+.you{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:0 0 18px}
+.you>div{background:var(--fill);border-radius:14px;padding:10px 12px;display:grid;gap:1px}
+.you small{font-size:12px;color:var(--mute)}.you b{font-size:17px;letter-spacing:-.01em}.you span{font-size:13px;color:var(--mute)}
+.homepick{display:grid;gap:8px;margin:-6px 0 20px}.homepick label{display:grid;gap:6px;font-size:13px;color:var(--mute);font-weight:500}
+.homepick select{min-height:44px;border-radius:12px;border:0;background:var(--fill);padding:0 10px;font-size:16px}
+.hist{background:var(--fill);border-radius:14px;padding:12px 14px;margin:6px 0 10px}.hist .note{margin:0 0 6px}.hist .btn{background:var(--card)}
+.hrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.hrow input{width:100%;accent-color:var(--blue)}.hrow b{font-size:14px;white-space:nowrap}
+#hLive{margin-top:8px}
 </style>
 </head>
 <body>
@@ -138,6 +147,9 @@ img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin
   <li><b>Rebellion:</b> you also get a second daily vote. A swallowed country wins back its independence if at least 25% of the day's voters back it. At most one rebellion succeeds per day.</li>
   <li>Neighbors share a land border. Islands and countries with a single neighbor are linked by sea to the nearest countries.</li>
   <li>Dependent territories (Greenland, Puerto Rico and others) and disputed areas are not in play and stay gray.</li>
+  <li><b>Homeland:</b> pick one country once. If it gets swallowed you stay loyal to it, and it counts as a citizen of whichever empire rules it.</li>
+  <li><b>Streak:</b> vote on consecutive days to grow your streak. Skip a day and it starts over.</li>
+  <li><b>Prediction:</b> guess which empire will conquer today. Right guesses earn badges: Seer (1), Strategist (3), Oracle (7), Prophet (15).</li>
   <li>One conquest a day. The game ends when a single empire is left.</li>
  </ol>
  <h3>About this demo</h3>
@@ -196,7 +208,8 @@ function fresh(){
  return s;
 }
 function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}return s&&s.v===1?s:null}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let VIEW=null,LIVE=null,hTimer=null;
+const save=()=>{if(VIEW!=null)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 // colors: neighboring empires differ
 function colorAll(){
@@ -247,7 +260,9 @@ function endDay(quiet){
  if(Object.keys(empires()).length>1){const R=rtally(),x=R.l[0];
   if(x&&x.v>=R.need){ent.r=x.t;ent.rfrom=owner(x.t);ent.rv=x.v;S.own[x.t]=x.t;const used=new Set(nbE(x.t).map(e=>S.col[e]));let c=hash(x.t)%PAL.length;for(let k=0;k<PAL.length&&used.has(c);k++)c=(c+1)%PAL.length;S.col[x.t]=c;lost.push(x.t)}}
  S.log.unshift(ent);
- S.day++;S.my=null;S.myR=null;S.pickA=S.pickT=null;genCand();save();
+ if(S.my)(S.vdays=S.vdays||[]).push(S.day);
+ if(S.myP)(S.preds=S.preds||[]).push({d:S.day,emp:S.myP,ok:S.myP===w.a});
+ S.day++;S.my=null;S.myR=null;S.myP=null;S.pickA=S.pickT=null;genCand();save();
  paint(quiet?null:lost);render();
  const left=Object.keys(empires()).length;
  toast(left===1?`${w.a} conquered the world!`:`Day ${S.day-1}: `+evText(ent),quiet?600:3200);
@@ -278,10 +293,10 @@ function kpis(){
  const top=ks.reduce((a,b)=>em[a].length>=em[b].length?a:b);
  $('#kDay').textContent=S.day;$('#kLeft').textContent=ks.length;
  $('#kTop').textContent=em[top].length>1?`${top} · ${em[top].length}`:'–';
- $('#hint').textContent=S.pickA?(S.pickT?`${S.pickA} → ${S.pickT}. Confirm your vote in the panel.`:`${S.pickA} selected. Now pick a highlighted neighbor as the target.`):'Tap a country on the map to choose the attacker.';
+ $('#hint').textContent=VIEW!=null?(VIEW===0?'The world before the first conquest':`The world after day ${VIEW}`):S.pickA?(S.pickT?`${S.pickA} → ${S.pickT}. Confirm your vote in the panel.`:`${S.pickA} selected. Now pick a highlighted neighbor as the target.`):'Tap a country on the map to choose the attacker.';
 }
 function clickTerr(n){
- if(timer||Object.keys(empires()).length<2)return;
+ if(timer||VIEW!=null||Object.keys(empires()).length<2)return;
  const e=owner(n);
  if(S.pickA&&e!==S.pickA&&nbE(S.pickA).includes(e))S.pickT=e;
  else if(S.pickA===e){S.pickA=S.pickT=null}
@@ -298,12 +313,12 @@ function render(){
  if(S.tab==='emp'){
   const TA=totalArea();
   const l=ks.sort((a,b)=>em[b].length-em[a].length||eArea(em[b])-eArea(em[a]));
-  P.innerHTML=`<h2>Rankings</h2><p class="note">${ks.length} empires still standing, ranked by number of countries. The percentage is their share of the world's land.</p>
-  <div class="lb">${l.slice(0,40).map((e,i)=>`<div><em>${i+1}.</em><span><i class="sw" style="background:${col(e)}"></i>${esc(e)}</span><em>${em[e].length} ${em[e].length>1?'countries':'country'} · ${(eArea(em[e])/TA*100).toFixed(1)}%</em></div>`).join('')}</div>${l.length>40?`<p class="note">and ${l.length-40} more independent states.</p>`:''}`;
+  P.innerHTML=`<h2>Rankings</h2><p class="note">${ks.length} empires still standing, ranked by number of countries. Citizens are (simulated) players whose homeland lies inside the empire; the percentage is its share of the world's land.</p>
+  <div class="lb">${l.slice(0,40).map((e,i)=>`<div><em>${i+1}.</em><span><i class="sw" style="background:${col(e)}"></i>${esc(e)}</span><em>${em[e].length} ${em[e].length>1?'countries':'country'} · ${fmt(citOf(e))} citizens · ${(eArea(em[e])/TA*100).toFixed(1)}%</em></div>`).join('')}</div>${l.length>40?`<p class="note">and ${l.length-40} more independent states.</p>`:''}`;
   return;
  }
  if(S.tab==='log'){
-  P.innerHTML=`<h2>Chronicle</h2>`+(S.log.length?`<div class="log">${S.log.map(g=>`<p><b>Day ${g.d}:</b> ${esc(g.a)} swallowed ${esc(g.t)}${g.n>1?` (${g.n} countries)`:''}.<small>${fmt(g.v)} of ${fmt(g.tot)} votes${g.tot?` · ${Math.round(g.v/g.tot*100)}%`:''}${g.tie?' · tie, decided by lot':''}${g.me?' · your vote won':''}</small>${g.r?`<span class="reb">Rebellion: ${esc(g.r)} broke free from ${esc(g.rfrom)} (${fmt(g.rv)} votes).</span>`:''}</p>`).join('')}</div>`:'<p class="note">No conquests yet. Close the first vote to begin.</p>');
+  P.innerHTML=`<h2>Chronicle</h2>`+(S.log.length?`<div class="hist"><p class="note">Drag to rewind the map to any day.</p><div class="hrow"><button class="btn sm" id="hPlay">Play</button><input type="range" id="hDay" min="0" max="${S.log.length}" value="${VIEW??S.log.length}" aria-label="Day"><b id="hLbl">${VIEW==null?'Today':VIEW===0?'Before day 1':'After day '+VIEW}</b></div><button class="btn sm" id="hLive" ${VIEW==null?'hidden':''}>Back to today</button></div>`:'')+(S.log.length?`<div class="log">${S.log.map(g=>`<p><b>Day ${g.d}:</b> ${esc(g.a)} swallowed ${esc(g.t)}${g.n>1?` (${g.n} countries)`:''}.<small>${fmt(g.v)} of ${fmt(g.tot)} votes${g.tot?` · ${Math.round(g.v/g.tot*100)}%`:''}${g.tie?' · tie, decided by lot':''}${g.me?' · your vote won':''}</small>${g.r?`<span class="reb">Rebellion: ${esc(g.r)} broke free from ${esc(g.rfrom)} (${fmt(g.rv)} votes).</span>`:''}</p>`).join('')}</div>`:'<p class="note">No conquests yet. Close the first vote to begin.</p>');
   return;
  }
  if(ks.length===1){
@@ -313,12 +328,13 @@ function render(){
  const l=tally(),tot=l.reduce((s,c)=>s+c.v,0),max=Math.max(1,...l.map(c=>c.v));
  const A=S.pickA,tg=A?nbE(A):[];
  const opts=(list,v,ph)=>`<option value="">${ph}</option>`+list.map(e=>`<option ${e===v?'selected':''} value="${esc(e)}">${esc(e)}${em[e].length>1?` (${em[e].length})`:''}</option>`).join('');
- P.innerHTML=`<h2>Who should invade whom today?</h2><p class="note">Day ${S.day}. Pick on the map or from the lists. You can change your vote until the day ends.</p>
+ P.innerHTML=`${youHTML()}<h2>Who should invade whom today?</h2><p class="note">Day ${S.day}. Pick on the map or from the lists. You can change your vote until the day ends.</p>
  <div class="pick"><label>Attacker<select id="sA">${opts([...ks].sort((a,b)=>a.localeCompare(b,'en')),A,'Choose…')}</select></label><span class="arr">→</span>
  <label>Target<select id="sT" ${A?'':'disabled'}>${opts(tg,S.pickT,A?'Choose a neighbor…':'Attacker first')}</select></label></div>
  <button class="btn red wide" id="vote" ${A&&S.pickT?'':'disabled'}>${S.my?'Change my vote':'Cast my vote'}</button>
  ${S.my?`<div class="mine">Your vote: <b>${esc(S.my.a)} → ${esc(S.my.t)}</b></div>`:''}
  <div class="secret"><b>Secret ballot.</b> Nobody can see the votes until voting closes, so no one can follow the crowd. ${fmt(tot)} votes cast today.</div>
+ ${predHTML()}
  ${rebelHTML()}
  <h3>Demo controls</h3>
  <p class="note">In the real game voting closes by itself at a fixed time each day. Here you can end the day yourself.</p>
@@ -326,6 +342,35 @@ function render(){
  <div class="row"><button class="btn red" id="end">Close voting</button><button class="btn" id="auto">${timer?'Stop':'Fast-forward'}</button><button class="btn" id="reset">New game</button></div>`;
 }
 
+const BADGES=[[15,'Prophet'],[7,'Oracle'],[3,'Strategist'],[1,'Seer']];
+const badge=c=>(BADGES.find(b=>c>=b[0])||[])[1],nextBadge=c=>[...BADGES].reverse().find(b=>c<b[0]);
+const citOf=e=>terrs(e).reduce((s,n)=>s+20+hash('cit'+n)%380+(S.home===n?1:0),0);
+function streak(){const v=new Set(S.vdays||[]);let d=S.my?S.day:S.day-1,n=S.my?1:0;if(S.my)d--;while(v.has(d)){n++;d--}return n}
+function youHTML(){
+ const h=S.home,st=streak(),c=(S.preds||[]).filter(p=>p.ok).length,b=badge(c);
+ const home=h?`<div><small>Homeland</small><b>${esc(h)}</b><span>${owner(h)!==h?'ruled by '+esc(owner(h)):'independent'}</span></div>`:'';
+ return `<div class="you">${home}<div><small>Streak</small><b>${st} ${st===1?'day':'days'}</b><span>${S.my?'voted today':'vote today to keep it'}</span></div><div><small>Predictions</small><b>${c} right</b><span>${b?esc(b):'no badge yet'}</span></div></div>${h?'':`<div class="homepick"><label>Choose your homeland. This is permanent: if it gets swallowed, you stay loyal to it.<select id="sH"><option value="">Choose a country…</option>${[...play].sort((a,b)=>a.localeCompare(b,'en')).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label><button class="btn red" id="setH">Make it my homeland</button></div>`}`;
+}
+function predHTML(){
+ const ks=Object.keys(empires()).sort((a,b)=>a.localeCompare(b,'en')),c=(S.preds||[]).filter(p=>p.ok).length,nb=nextBadge(c);
+ return `<h3>Prediction</h3><p class="note">Which empire will conquer today? Guess right to earn badges: Seer (1), Strategist (3), Oracle (7), Prophet (15). Predictions are secret too.</p>
+ <div class="pick" style="grid-template-columns:minmax(0,1fr)"><label>Today's conqueror will be<select id="sP"><option value="">Choose an empire…</option>${ks.map(e=>`<option ${e===S.myP?'selected':''} value="${esc(e)}">${esc(e)}</option>`).join('')}</select></label></div>
+ ${S.myP?`<div class="mine">Your prediction: <b>${esc(S.myP)}</b> conquers today${nb?` · ${nb[0]-c} more right for ${nb[1]}`:''}</div>`:''}`;
+}
+function replayTo(D){
+ S.own={};S.col={};colorAll();
+ for(const g of [...S.log].reverse()){if(g.d>D)break;
+  for(const n of play)if(owner(n)===g.t)S.own[n]=g.a;delete S.col[g.t];fixColors(g.a);
+  if(g.r){S.own[g.r]=g.r;const used=new Set(nbE(g.r).map(e=>S.col[e]));let c=hash(g.r)%PAL.length;for(let k=0;k<PAL.length&&used.has(c);k++)c=(c+1)%PAL.length;S.col[g.r]=c}}
+}
+function viewDay(d){
+ if(d!=null&&VIEW==null)LIVE={own:S.own,col:S.col};
+ if(d==null){if(LIVE){S.own=LIVE.own;S.col=LIVE.col;LIVE=null}VIEW=null}else{VIEW=d;replayTo(d)}
+ S.pickA=S.pickT=null;paint();
+ const l=$('#hLbl');if(l)l.textContent=d==null?'Today':d===0?'Before day 1':'After day '+d;
+ const b=$('#hLive');if(b)b.hidden=d==null;
+}
+function stopPlay(){if(hTimer){clearInterval(hTimer);hTimer=null;const b=$('#hPlay');if(b)b.textContent='Play'}}
 function rebelHTML(){
  const occ=play.filter(n=>owner(n)!==n).sort((a,b)=>a.localeCompare(b,'en'));const R=rtally();
  return `<h3>Rebellion</h3><p class="note">A swallowed country wins back its independence if at least 25% of the day's voters back it. This is a second vote, separate from your invasion vote.</p>
@@ -348,7 +393,11 @@ function renderCard(P){
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.t&&b.closest('.tabs')){S.tab=b.dataset.t;save();render();return}
+ if(b.dataset.t&&b.closest('.tabs')){if(b.dataset.t!=='log'&&VIEW!=null){stopPlay();viewDay(null)}S.tab=b.dataset.t;save();render();return}
+ if(b.id==='setH'){const v=$('#sH').value;if(v){S.home=v;save();render();toast('Welcome, citizen of '+v,1800)}return}
+ if(b.id==='hLive'){stopPlay();viewDay(null);const r=$('#hDay');if(r)r.value=r.max;return}
+ if(b.id==='hPlay'){if(hTimer){stopPlay();return}const r=$('#hDay'),N=S.log.length;let d=VIEW==null||VIEW>=N?0:VIEW;b.textContent='Pause';viewDay(d);r.value=d;hTimer=setInterval(()=>{d++;if(d>=N){stopPlay();viewDay(null);r.value=r.max;return}viewDay(d);r.value=d},450);return}
+ if(VIEW!=null&&(b.id==='end'||b.id==='auto'||b.id==='reset')){stopPlay();viewDay(null)}
  if(b.dataset.r){S.myR=b.dataset.r;save();render();toast('Rebellion vote saved',1400);return}
  if(b.id==='unR'){S.myR=null;save();render();return}
  if(b.id==='copyCard'){window._cv.toBlob(bl=>{try{navigator.clipboard.write([new ClipboardItem({'image/png':bl})]).then(()=>toast('Image copied',1600),()=>toast('Could not copy. Right-click the image to save it',2400))}catch(err){toast('Could not copy. Right-click the image to save it',2400)}});return}
@@ -361,9 +410,11 @@ document.addEventListener('click',e=>{
   else{b.dataset.sure=1;b.textContent='Sure? Press again';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=Object.keys(empires()).length===1?'Start a new game':'New game'}},3000)}
  }
 });
+document.addEventListener('input',e=>{if(e.target.id==='hDay'){stopPlay();const v=+e.target.value;viewDay(v>=S.log.length?null:v)}});
 document.addEventListener('change',e=>{
  if(e.target.id==='sA'){S.pickA=e.target.value||null;S.pickT=null}
  else if(e.target.id==='sT'){S.pickT=e.target.value||null}
+ else if(e.target.id==='sP'){S.myP=e.target.value||null;if(S.myP)toast('Prediction locked in',1400)}
  else if(e.target.id==='sR'){S.myR=e.target.value||null;if(S.myR)toast('Rebellion vote saved',1400)}
  else if(e.target.id==='bots'){S.bots=+e.target.value;genCand()}
  else return;

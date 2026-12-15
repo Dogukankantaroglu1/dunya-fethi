@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dünya Fethi</title>
+<meta name="claude:search" content="Dünya Fethi: 1999 siyasi dünya haritası üzerinde günlük oylamalı bir fetih oyunu prototipi. Her gün oyuncular hangi ülkenin hangi komşusunu işgal edeceğine oy verir, kazanan imparatorluk komşusunu yutar ve harita renk değiştirir; sonunda tek imparatorluk kalır. Risk benzeri renkli harita, oy paneli, imparatorluk sıralaması ve savaş kroniği içerir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f5f7,#000);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#98989d);
+--card:light-dark(#fff,#1c1c1e);--line:light-dark(#e3e3e8,#2c2c2e);--fill:light-dark(#ececf0,#2c2c2e);
+--sea:light-dark(#e9eef4,#0e1116);--gray:light-dark(#dcdce1,#3a3a3c);--edge:light-dark(#fff,#0e1116);
+--blue:light-dark(#0071e3,#2997ff);--red:light-dark(#ff3b30,#ff453a);
+--sh:0 1px 2px #0000000d,0 8px 28px light-dark(#0000000f,#00000080)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.47 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,system-ui,sans-serif;line-height:1.08;margin:0;letter-spacing:-.022em;font-weight:700}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding:18px max(20px,2.4vw) 6px}
+header h1{font-size:clamp(32px,3.6vw,44px)}
+header p{margin:4px 0 0;font-size:15px;color:var(--mute);max-width:56ch}
+.kpis{display:flex;flex-wrap:wrap;gap:6px 28px}
+.kpis div{display:flex;flex-direction:column}
+.kpis b{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpis small{font-size:13px;color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:12px max(20px,2.4vw) 20px;flex:1;min-height:560px}
+#mapwrap{position:relative;background:var(--sea);overflow:hidden;border-radius:24px}
+#map{width:100%;height:100%;display:block;touch-action:none}
+.t{stroke:var(--edge);stroke-width:.5px;vector-effect:non-scaling-stroke;cursor:pointer;transition:opacity .25s}
+.t:hover{filter:brightness(.96)}
+.t.off{cursor:default}
+.dot{stroke:var(--edge);stroke-width:1px;vector-effect:non-scaling-stroke;cursor:pointer}
+.emb{fill:none;stroke:var(--ink);stroke-opacity:.45;stroke-width:.9px;vector-effect:non-scaling-stroke;pointer-events:none;stroke-linejoin:round}
+.picking .t:not(.cand),.picking .dot:not(.cand){opacity:.42}
+.ov-a{fill:none;stroke:var(--red);stroke-width:2.5px;vector-effect:non-scaling-stroke;pointer-events:none;stroke-linejoin:round}
+.ov-t{fill:none;stroke:var(--ink);stroke-width:2px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
+.lbl{font:600 11px -apple-system,BlinkMacSystemFont,Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-opacity:.85;stroke-width:3px;pointer-events:none;text-anchor:middle;letter-spacing:-.01em}
+.grat{display:none}
+.sphere{fill:light-dark(#dfe7ef,#12161c)}
+#toast{position:absolute;left:50%;top:16px;transform:translateX(-50%) translateY(-6px);background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);color:var(--ink);padding:10px 20px;border-radius:999px;font-weight:600;font-size:15px;box-shadow:var(--sh);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;max-width:calc(100% - 28px);text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.zoom{position:absolute;right:14px;bottom:14px;display:grid;background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+.zoom button{width:44px;height:44px;border:0;background:none;font-size:20px;font-weight:500}
+.zoom button+button{border-top:1px solid var(--line)}
+#tip{position:absolute;pointer-events:none;background:color-mix(in srgb,var(--card) 85%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--sh);padding:8px 12px;border-radius:12px;font-size:13px;display:none;max-width:240px;z-index:3}
+#hint{position:absolute;left:14px;bottom:14px;background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--sh);border-radius:14px;padding:10px 14px;font-size:14px;max-width:calc(100% - 90px)}
+aside{background:var(--card);border-radius:24px;box-shadow:var(--sh);display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;gap:2px;margin:14px 14px 0;padding:3px;background:var(--fill);border-radius:12px;overflow-x:auto}
+.tabs button{flex:1 0 auto;min-height:40px;padding:0 8px;border:0;background:none;font-weight:500;font-size:14px;border-radius:9px;color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0000001f;font-weight:600}
+#pane{overflow-y:auto;padding:20px 20px 28px;flex:1}
+#pane h2{font-size:28px;margin-bottom:6px}
+#pane h3{font-size:19px;margin:26px 0 8px;letter-spacing:-.015em}
+.note{color:var(--mute);font-size:14px;margin:4px 0 12px}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end;margin:14px 0}
+.pick label{display:grid;gap:6px;font-size:13px;color:var(--mute);font-weight:500}
+.pick select,.set select{min-height:44px;border-radius:12px;border:0;background:var(--fill);padding:0 10px;font-size:16px;width:100%}
+.pick .arr{font-size:20px;color:var(--mute);padding-bottom:10px}
+.btn{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--fill);font-weight:600;font-size:15px}
+.btn.red{background:var(--blue);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.wide{width:100%}
+.btn.sm{min-height:34px;padding:0 14px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.mine{background:color-mix(in srgb,var(--blue) 10%,transparent);border-radius:14px;padding:12px 14px;font-size:15px;margin:12px 0}
+.cand-l{display:grid;gap:2px}
+.c{padding:12px 0;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.c:last-child{border-bottom:0}
+.c .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.c .top b{font-size:15px;font-weight:600}
+.c .top span{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);white-space:nowrap}
+.c.me .top b::after{content:' · senin oyun';color:var(--blue);font-weight:500}
+.bar{height:6px;border-radius:99px;background:var(--fill);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:0;margin-right:6px}
+.lb{display:grid}
+.lb div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:15px;padding:9px 0;border-bottom:1px solid var(--line)}
+.lb em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}
+.log p{margin:0;padding:10px 0;font-size:15px;border-bottom:1px solid var(--line)}
+.log small{color:var(--mute);display:block}
+.set{display:grid;gap:6px;margin:12px 0;font-size:14px;font-weight:500;color:var(--mute)}
+.as{padding-left:20px}.as li{margin-bottom:10px}
+.as b{font-weight:600}
+.win{background:var(--ink);color:var(--bg);border-radius:20px;padding:20px;margin-bottom:14px}
+.win h2{font-size:32px}
+.auth{display:flex;align-items:center;gap:10px}
+.auth img{width:34px;height:34px;border-radius:50%}
+.auth span{font-size:14px;font-weight:500}
+.clock{font-size:14px;color:var(--mute);margin:0 0 4px}
+.clock b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+a.share{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none;margin-top:10px}
+.warn{background:var(--fill);border-radius:14px;padding:14px;font-size:15px}
+@media(max-width:900px){body{display:block}main{grid-template-columns:1fr;padding:8px 12px 16px}#mapwrap{height:56vh;min-height:330px;border-radius:20px}aside{border-radius:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Dünya Fethi</h1><p>Her gün herkes oy verir: bugün kim kimi işgal etsin? Kazanan komşusunu yutar. Sonunda tek imparatorluk kalır.</p></div>
+ <div class="kpis"><div><b id="kDay">1</b><small>Gün</small></div><div><b id="kLeft">190</b><small>Kalan imparatorluk</small></div><div><b id="kTop">–</b><small>En büyük</small></div></div>
+</header>
+<main>
+ <div id="mapwrap"><svg id="map" role="img" aria-label="1999 dünya haritası, imparatorluk renkleriyle"></svg>
+  <div id="toast" role="status" aria-live="polite"></div><div id="tip"></div>
+  <div id="hint">Harita yükleniyor…</div>
+  <div class="zoom"><button id="zin" aria-label="Yakınlaştır">+</button><button id="zout" aria-label="Uzaklaştır">−</button></div>
+ </div>
+ <aside>
+  <div class="tabs" role="tablist">
+   <button data-t="vote" role="tab">Bugünün oyu</button><button data-t="emp" role="tab">İmparatorluklar</button><button data-t="log" role="tab">Kronik</button><button data-t="rules" role="tab">Kurallar</button>
+  </div>
+  <div id="pane"></div>
+ </aside>
+</main>
+<template id="rules">
+ <h2>Kurallar</h2>
+ <ol class="as">
+  <li>Her gün herkesin <b>1 oyu</b> var: bir saldıran ve onun komşusu olan bir hedef seçersin. Gün bitene kadar oyunu değiştirebilirsin.</li>
+  <li>Gün sonunda en çok oy alan işgal gerçekleşir. Eşitlikte kura çekilir.</li>
+  <li>Kazanan, hedef imparatorluğun <b>tüm topraklarını</b> yutar ve topraklar onun rengine boyanır.</li>
+  <li>Komşuluk kara sınırıyla belirlenir. Adalar ve tek komşulu ülkeler en yakın ülkelere deniz yoluyla bağlıdır.</li>
+  <li>Bağlı topraklar (Grönland, Porto Riko vb.) ve tartışmalı bölgeler oyun dışıdır, gri kalır.</li>
+  <li>Tek imparatorluk kalınca oyun biter.</li>
+ </ol>
+ <h3>Prototip varsayımları</h3>
+ <ol class="as">
+  <li><b>Karar:</b> hedefin tamamı yutulur.</li>
+  <li><b>Karar:</b> günde 1 fetih. 190 devletle oyun yaklaşık 189 gün (6 ay) sürer.</li>
+  <li><b>Varsayım:</b> deniz bağlantıları otomatik (en yakın ülkeler); elle düzeltilebilir.</li>
+  <li>Bu prototipte diğer oyuncular <b>sanaldır</b> ve her şey yalnızca senin tarayıcında saklanır. Gerçek sürüm için ortak bir sunucu ve hesap sistemi gerekir.</li>
+ </ol>
+</template>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n.toLocaleString('tr-TR');
+const PAL=['#9cc3ea','#f5bd8f','#a9d6a3','#cdb6e6','#f3a8a3','#f4d781','#94d4cb','#e7b3d1','#c3cf8c','#b5bde8'];
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rng=seed=>{let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const KEY='dunya-fethi-v1';
+
+let topo,geoms,feats=[],byN={},adj={},area={},play=[],path,svg,gMap,zoom,dots,kNow=1,S,timer=null;
+
+const owner=n=>S.own[n]||n;
+const terrs=e=>play.filter(n=>owner(n)===e);
+const empires=()=>{const m={};for(const n of play){const o=owner(n);(m[o]=m[o]||[]).push(n)}return m};
+const nbE=e=>{const s=new Set();for(const n of terrs(e))for(const m of adj[n]){const o=owner(m);if(o!==e)s.add(o)}return [...s].sort((a,b)=>a.localeCompare(b,'tr'))};
+const eArea=ts=>ts.reduce((s,n)=>s+area[n],0);
+const totalArea=()=>play.reduce((s,n)=>s+area[n],0);
+const col=e=>PAL[S.col[e]??0];
+
+function fresh(){
+ const s={v:1,day:1,seed:(Math.random()*1e9)|0,own:{},col:{},log:[],my:null,bots:60,tab:'vote',pickA:null,pickT:null};
+ return s;
+}
+function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}return s&&s.v===1?s:null}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+// renk: komşu imparatorluklar farklı renk
+function colorAll(){
+ const em=Object.keys(empires()).sort((a,b)=>nbE(b).length-nbE(a).length);
+ for(const e of em){const used=new Set(nbE(e).map(x=>S.col[x]).filter(x=>x!=null));let c=hash(e)%PAL.length;for(let k=0;k<PAL.length&&used.has(c);k++)c=(c+1)%PAL.length;S.col[e]=c}
+}
+function fixColors(e){
+ for(const o of nbE(e)){if(S.col[o]!==S.col[e])continue;const used=new Set(nbE(o).map(x=>S.col[x]));let c=S.col[o];for(let k=0;k<PAL.length&&used.has(c);k++)c=(c+1)%PAL.length;S.col[o]=c}
+}
+
+// günün gündemi (sanal oyuncular)
+function genCand(){
+ const r=rng(hash(S.seed+'|'+S.day));
+ const em=empires(),names=Object.keys(em);
+ const pairs=[];
+ for(const a of names)for(const t of nbE(a))pairs.push([a,t,Math.pow(em[a].length,1.1)*(0.3+r())*(1+em[t].length*0.15)]);
+ const K=Math.min(6,pairs.length),pick=[];
+ for(let k=0;k<K;k++){const tot=pairs.reduce((s,p)=>s+p[2],0);let x=r()*tot,i=0;for(;i<pairs.length-1&&(x-=pairs[i][2])>0;i++);pick.push(pairs.splice(i,1)[0])}
+ const w=pick.map((_,i)=>Math.pow(r(),1.6)+0.05/(i+1));const ws=w.reduce((a,b)=>a+b,0);
+ S.cand=pick.map((p,i)=>({a:p[0],t:p[1],v:Math.round(S.bots*w[i]/ws)}));
+}
+function tally(){
+ const l=S.cand.map(c=>({...c,me:false}));
+ if(S.my){let f=l.find(c=>c.a===S.my.a&&c.t===S.my.t);if(!f){f={a:S.my.a,t:S.my.t,v:0};l.push(f)}f.v++;f.me=true}
+ return l.sort((x,y)=>y.v-x.v);
+}
+
+function endDay(quiet){
+ const em=empires();if(Object.keys(em).length<2)return;
+ const l=tally(),tot=l.reduce((s,c)=>s+c.v,0);
+ const top=l.filter(c=>c.v===l[0].v);const r=rng(hash(S.seed+'|end|'+S.day));
+ const w=top[Math.floor(r()*top.length)];
+ const lost=em[w.t];
+ for(const n of lost)S.own[n]=w.a;
+ delete S.col[w.t];fixColors(w.a);
+ S.log.unshift({d:S.day,a:w.a,t:w.t,v:w.v,tot,n:lost.length,tie:top.length>1,me:!!(S.my&&S.my.a===w.a&&S.my.t===w.t)});
+ S.day++;S.my=null;S.pickA=S.pickT=null;genCand();save();
+ paint(quiet?null:lost);render();
+ const left=Object.keys(empires()).length;
+ toast(left===1?`${w.a} dünyayı fethetti!`:`Gün ${S.day-1}: ${w.a}, ${w.t} topraklarını yuttu${lost.length>1?` (${lost.length} ülke)`:''}`,quiet?600:2600);
+ if(left===1&&timer){clearInterval(timer);timer=null;render()}
+}
+let tt;function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),ms)}
+
+// harita
+function paint(flash){
+ const cands=S.pickA?new Set([S.pickA,...nbE(S.pickA)]):null;
+ $('#map').classList.toggle('picking',!!S.pickA);
+ const fill=f=>f.properties.s==='s'?col(owner(f.properties.n)):'var(--gray)';
+ const sel=gMap.selectAll('.t,.dot').classed('cand',f=>cands&&f.properties.s==='s'&&cands.has(owner(f.properties.n)));
+ if(flash){const fs=new Set(flash);sel.filter(f=>fs.has(f.properties.n)).attr('fill','#fff').transition().duration(1100).attr('fill',fill);sel.filter(f=>!fs.has(f.properties.n)).attr('fill',fill)}
+ else sel.attr('fill',fill);
+ gMap.select('.emb').attr('d',path(topojson.mesh(topo,geoms,(a,b)=>a!==b&&owner(a.properties.n)!==owner(b.properties.n))));
+ const ov=(e,cls)=>{const g=terrs(e).map(n=>byN[n].g);return path(topojson.merge(topo,g))};
+ gMap.select('.ov-a').attr('d',S.pickA?ov(S.pickA):null);
+ gMap.select('.ov-t').attr('d',S.pickT?ov(S.pickT):null);
+ // etiketler: 3+ ülkeli imparatorluklar
+ const em=empires();
+ const L=Object.entries(em).filter(([,t])=>t.length>=3).map(([e,t])=>{const big=t.reduce((a,b)=>area[a]>area[b]?a:b);const [x,y]=path.centroid(byN[big]);return {e,x,y}});
+ gMap.select('.lbls').selectAll('text').data(L,d=>d.e).join('text').attr('class','lbl').attr('x',d=>d.x).attr('y',d=>d.y).style('font-size',11/Math.sqrt(kNow)+'px').text(d=>d.e);
+ kpis();
+}
+function kpis(){
+ const em=empires(),ks=Object.keys(em);
+ const top=ks.reduce((a,b)=>em[a].length>=em[b].length?a:b);
+ $('#kDay').textContent=S.day;$('#kLeft').textContent=ks.length;
+ $('#kTop').textContent=em[top].length>1?`${top} · ${em[top].length}`:'–';
+ $('#hint').textContent=S.pickA?(S.pickT?`${S.pickA} → ${S.pickT}. Panelden oyunu onayla.`:`${S.pickA} seçildi. Şimdi parlayan komşulardan hedefi seç.`):'Saldıranı seçmek için haritada bir ülkeye dokun.';
+}
+function clickTerr(n){
+ if(timer||Object.keys(empires()).length<2)return;
+ const e=owner(n);
+ if(S.pickA&&e!==S.pickA&&nbE(S.pickA).includes(e))S.pickT=e;
+ else if(S.pickA===e){S.pickA=S.pickT=null}
+ else{S.pickA=e;S.pickT=null}
+ S.tab='vote';save();paint();render();
+}
+
+// panel
+function render(){
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
+ const P=$('#pane'),em=empires(),ks=Object.keys(em);
+ if(S.tab==='rules'){P.innerHTML=$('#rules').innerHTML;return}
+ if(S.tab==='emp'){
+  const TA=totalArea();
+  const l=ks.sort((a,b)=>em[b].length-em[a].length||eArea(em[b])-eArea(em[a]));
+  P.innerHTML=`<h2>İmparatorluklar</h2><p class="note">${ks.length} imparatorluk ayakta. Ülke sayısına göre sıralı; yüzde, kara alanından payı.</p>
+  <div class="lb">${l.slice(0,40).map((e,i)=>`<div><em>${i+1}.</em><span><i class="sw" style="background:${col(e)}"></i>${esc(e)}</span><em>${em[e].length} ülke · %${(eArea(em[e])/TA*100).toFixed(1)}</em></div>`).join('')}</div>${l.length>40?`<p class="note">ve ${l.length-40} tek başına devlet daha.</p>`:''}`;
+  return;
+ }
+ if(S.tab==='log'){
+  P.innerHTML=`<h2>Kronik</h2>`+(S.log.length?`<div class="log">${S.log.map(g=>`<p><b>Gün ${g.d}:</b> ${esc(g.a)}, ${esc(g.t)}${g.n>1?` (${g.n} ülke)`:''} topraklarını yuttu.<small>${fmt(g.v)} / ${fmt(g.tot)} oy${g.tot?` · %${Math.round(g.v/g.tot*100)}`:''}${g.tie?' · eşitlik, kura':''}${g.me?' · senin oyun kazandı':''}</small></p>`).join('')}</div>`:'<p class="note">Henüz fetih yok. İlk oylama bugün kapanacak.</p>');
+  return;
+ }
+ if(ks.length===1){
+  P.innerHTML=`<div class="win"><h2>${esc(ks[0])} dünyayı fethetti</h2><p>${S.day-1} günde ${play.length} devletin hepsi tek bayrak altında.</p></div><button class="btn red wide" id="reset">Yeni oyun başlat</button>`;
+  return;
+ }
+ const l=tally(),tot=l.reduce((s,c)=>s+c.v,0),max=Math.max(1,...l.map(c=>c.v));
+ const A=S.pickA,tg=A?nbE(A):[];
+ const opts=(list,v,ph)=>`<option value="">${ph}</option>`+list.map(e=>`<option ${e===v?'selected':''} value="${esc(e)}">${esc(e)}${em[e].length>1?` (${em[e].length})`:''}</option>`).join('');
+ P.innerHTML=`<h2>Bugün kim kimi işgal etsin?</h2><p class="note">Gün ${S.day}. Haritadan veya listeden seç; gün bitene kadar oyunu değiştirebilirsin.</p>
+ <div class="pick"><label>Saldıran<select id="sA">${opts([...ks].sort((a,b)=>a.localeCompare(b,'tr')),A,'Seç…')}</select></label><span class="arr">→</span>
+ <label>Hedef<select id="sT" ${A?'':'disabled'}>${opts(tg,S.pickT,A?'Komşu seç…':'Önce saldıran')}</select></label></div>
+ <button class="btn red wide" id="vote" ${A&&S.pickT?'':'disabled'}>${S.my?'Oyumu değiştir':'Oyumu ver'}</button>
+ ${S.my?`<div class="mine">Oyun: <b>${esc(S.my.a)} → ${esc(S.my.t)}</b></div>`:''}
+ <h3>Gündemdeki işgaller</h3><p class="note">${fmt(tot)} oy kullanıldı.</p>
+ <div class="cand-l">${l.map(c=>`<div class="c${c.me?' me':''}"><div class="top"><b><i class="sw" style="background:${col(c.a)}"></i>${esc(c.a)} → <i class="sw" style="background:${col(c.t)}"></i>${esc(c.t)}</b><span>${fmt(c.v)} oy${tot?` · %${Math.round(c.v/tot*100)}`:''}</span></div><div class="bar"><i style="width:${c.v/max*100}%"></i></div>${c.me?'':`<div><button class="btn sm" data-a="${esc(c.a)}" data-t="${esc(c.t)}">Buna oy ver</button></div>`}</div>`).join('')}</div>
+ <h3>Prototip kontrolleri</h3>
+ <p class="note">Gerçek sürümde oylama her gün belli bir saatte kendiliğinden kapanır. Burada günü elle bitirebilirsin.</p>
+ <label class="set">Sanal oyuncu sayısı (her gün)<select id="bots">${[0,60,1000,10000].map(b=>`<option ${b===S.bots?'selected':''} value="${b}">${fmt(b)}</option>`).join('')}</select></label>
+ <div class="row"><button class="btn red" id="end">Oylamayı kapat</button><button class="btn" id="auto">${timer?'Durdur':'Hızlı ileri sar'}</button><button class="btn" id="reset">Yeni oyun</button></div>`;
+}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.t&&b.closest('.tabs')){S.tab=b.dataset.t;save();render();return}
+ if(b.dataset.a){S.my={a:b.dataset.a,t:b.dataset.t};S.pickA=b.dataset.a;S.pickT=b.dataset.t;save();paint();render();toast('Oyun kaydedildi',1400);return}
+ if(b.id==='vote'&&S.pickA&&S.pickT){S.my={a:S.pickA,t:S.pickT};save();render();toast('Oyun kaydedildi',1400);return}
+ if(b.id==='end'){endDay(false);return}
+ if(b.id==='auto'){if(timer){clearInterval(timer);timer=null}else timer=setInterval(()=>endDay(true),350);render();return}
+ if(b.id==='reset'){
+  if(b.dataset.sure){if(timer){clearInterval(timer);timer=null}S=fresh();S.tab='vote';colorAll();genCand();save();paint();render();toast('Yeni oyun: 190 devlet, 1999',2000)}
+  else{b.dataset.sure=1;b.textContent='Emin misin? Tekrar bas';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=Object.keys(empires()).length===1?'Yeni oyun başlat':'Yeni oyun'}},3000)}
+ }
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='sA'){S.pickA=e.target.value||null;S.pickT=null}
+ else if(e.target.id==='sT'){S.pickT=e.target.value||null}
+ else if(e.target.id==='bots'){S.bots=+e.target.value;genCand()}
+ else return;
+ save();paint();render();
+});
+
+async function boot(){
+ const r=await fetch('world1999.json');topo=await r.json();geoms=topo.objects.countries;
+ feats=topojson.feature(topo,geoms).features;
+ const nb=topojson.neighbors(geoms.geometries);
+ feats.forEach((f,i)=>{f.g=geoms.geometries[i];byN[f.properties.n]=f;f.i=i});
+ play=feats.filter(f=>f.properties.s==='s').map(f=>f.properties.n);
+ const P=new Set(play);
+ for(const n of play){adj[n]=new Set(nb[byN[n].i].map(j=>feats[j].properties.n).filter(m=>P.has(m)));area[n]=d3.geoArea(byN[n])}
+ // deniz bağlantıları
+ const cen={};for(const n of play)cen[n]=d3.geoCentroid(byN[n]);
+ const link=(a,b)=>{adj[a].add(b);adj[b].add(a)};
+ const near=(n,ex)=>play.filter(m=>m!==n&&!ex.has(m)).sort((a,b)=>d3.geoDistance(cen[n],cen[a])-d3.geoDistance(cen[n],cen[b]));
+ for(const n of play){const c=adj[n].size;const need=c===0?3:c===1?1:0;near(n,adj[n]).slice(0,need).forEach(m=>link(n,m))}
+ // tek parça olsun
+ for(;;){const seen=new Set([play[0]]),st=[play[0]];while(st.length)for(const m of adj[st.pop()])if(!seen.has(m)){seen.add(m);st.push(m)}
+  if(seen.size===play.length)break;
+  let best=null;for(const a of seen)for(const b of play)if(!seen.has(b)){const d=d3.geoDistance(cen[a],cen[b]);if(!best||d<best[2])best=[a,b,d]}
+  link(best[0],best[1])}
+ for(const n of play)adj[n]=[...adj[n]];
+
+ svg=d3.select('#map').attr('viewBox','0 0 960 500').attr('preserveAspectRatio','xMidYMid meet');
+ const proj=d3.geoNaturalEarth1().fitExtent([[8,8],[952,492]],{type:'Sphere'});
+ path=d3.geoPath(proj);
+ gMap=svg.append('g');
+ gMap.append('path').attr('class','sphere').attr('d',path({type:'Sphere'}));
+ const tip=$('#tip');
+ const hover=(e,f)=>{const p=f.properties;tip.textContent='';const b=document.createElement('strong');b.textContent=p.n;tip.append(b);
+  if(p.s==='s'){const o=owner(p.n);tip.append(document.createElement('br'),o===p.n?'Bağımsız':o+' topraklarında')}else tip.append(document.createElement('br'),'Oyun dışı bölge');
+  const r=$('#mapwrap').getBoundingClientRect();tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+14,r.width-200)+'px';tip.style.top=(e.clientY-r.top+14)+'px'};
+ const on=s=>s.on('mousemove',hover).on('mouseleave',()=>tip.style.display='none').on('click',(e,f)=>{if(f.properties.s==='s')clickTerr(f.properties.n)});
+ on(gMap.selectAll('.t').data(feats).join('path').attr('class',f=>'t'+(f.properties.s==='s'?'':' off')).attr('d',path));
+ gMap.append('path').attr('class','emb');
+ const small=feats.filter(f=>f.properties.s==='s'&&d3.geoArea(f)<2e-5);
+ dots=gMap.selectAll('.dot').data(small).join('circle').attr('class','dot').attr('r',2.6).attr('cx',f=>path.centroid(f)[0]).attr('cy',f=>path.centroid(f)[1]);
+ on(dots);
+ gMap.append('path').attr('class','ov-t');gMap.append('path').attr('class','ov-a');
+ gMap.append('g').attr('class','lbls');
+ zoom=d3.zoom().scaleExtent([1,16]).translateExtent([[0,0],[960,500]]).on('zoom',e=>{kNow=e.transform.k;gMap.attr('transform',e.transform);dots.attr('r',2.6/Math.sqrt(kNow));gMap.selectAll('.lbl').style('font-size',11/Math.sqrt(kNow)+'px')});
+ svg.call(zoom);
+ $('#zin').onclick=()=>svg.transition().call(zoom.scaleBy,1.6);
+ $('#zout').onclick=()=>svg.transition().call(zoom.scaleBy,1/1.6);
+
+ S=load();
+ if(!S){S=fresh();colorAll();genCand();save()}
+ paint();render();
+}
+boot().catch(e=>{$('#hint').textContent='Harita yüklenemedi: '+e.message});
+}
+</script>
+</body>
+</html>

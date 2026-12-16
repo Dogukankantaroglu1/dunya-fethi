@@ -160,6 +160,90 @@ function renderAuth(){
  }else A.innerHTML='<button class="btn sm red" id="login">Sign in with Google</button>';
 }
 
+// --- globe ---
+// Orthographic globe drawn in SVG. While it moves (drag, spin, fly) a simplified copy of the
+// borders is drawn, and the full detail comes back when it stops, so it stays smooth on phones.
+let proj,R0=240,rot=[-78,-18,0],topoLo,byLo={},moving=false,rafQ=false,spin=null,flyT=null,zoomB,lastT=null;
+const GX={emb:null,embLo:null,ovA:null,ovALo:null,ovT:null,ovTLo:null,L:[]},GRAT=d3.geoGraticule10();
+const front=c=>d3.geoDistance(c,[-rot[0],-rot[1]])<Math.PI/2-.02;
+function globeInit(){
+ const p=topojson.presimplify(JSON.parse(JSON.stringify(topo)));
+ topoLo=topojson.simplify(p,topojson.quantile(p,.15));
+ const gl=topoLo.objects.countries.geometries,lo=topojson.feature(topoLo,topoLo.objects.countries).features;
+ feats.forEach((f,i)=>{f.lo=lo[i];byLo[f.properties.n]=gl[i];f.c=d3.geoCentroid(f)});
+ proj=d3.geoOrthographic().rotate(rot).clipAngle(90).precision(.7);
+ path=d3.geoPath(proj);
+ const size=()=>{const r=$('#mapwrap').getBoundingClientRect(),W=Math.max(200,r.width),H=Math.max(200,r.height);
+  svg.attr('viewBox',`0 0 ${W} ${H}`);R0=Math.min(W,H)/2-16;proj.translate([W/2,H/2]).scale(R0*kNow);draw()};
+ new ResizeObserver(size).observe($('#mapwrap'));size();
+}
+function draw(){
+ rafQ=false;const lo=moving,d=g=>g?path(g):null;
+ gMap.selectAll('.sphere,.shade').attr('d',path({type:'Sphere'}));
+ gMap.select('.grat').attr('d',path(GRAT));
+ gMap.selectAll('.t').attr('d',f=>path(lo?f.lo:f));
+ gMap.select('.emb').attr('d',d(lo?GX.embLo:GX.emb));
+ gMap.select('.ov-a').attr('d',d(lo?GX.ovALo:GX.ovA));
+ gMap.select('.ov-t').attr('d',d(lo?GX.ovTLo:GX.ovT));
+ dots.attr('display',f=>front(f.c)?null:'none').attr('cx',f=>proj(f.c)[0]).attr('cy',f=>proj(f.c)[1]);
+ gMap.selectAll('.lbl').attr('display',x=>front(x.c)?null:'none').attr('x',x=>proj(x.c)[0]).attr('y',x=>proj(x.c)[1]);
+}
+const redraw=()=>{if(!rafQ){rafQ=true;requestAnimationFrame(draw)}};
+// Called from paint(): borders between empires, picked overlays and labels.
+function globeGeo(a,t,L){
+ const mesh=(tp,o)=>topojson.mesh(tp,o,(x,y)=>x!==y&&owner(x.properties.n)!==owner(y.properties.n));
+ GX.emb=mesh(topo,geoms);GX.embLo=mesh(topoLo,topoLo.objects.countries);
+ const ov=e=>e?[topojson.merge(topo,terrs(e).map(n=>byN[n].g)),topojson.merge(topoLo,terrs(e).map(n=>byLo[n]))]:[null,null];
+ [GX.ovA,GX.ovALo]=ov(a);[GX.ovT,GX.ovTLo]=ov(t);
+ gMap.select('.lbls').selectAll('text').data(L,x=>x.e).join('text').attr('class','lbl').text(x=>x.e);
+ draw();
+}
+function stopSpin(){if(spin){spin.stop();spin=null;moving=false;redraw()}}
+function startSpin(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ let t0=null,r0=rot[0];
+ spin=d3.timer(e=>{if(document.hidden)return;if(t0==null)t0=e;rot[0]=r0+(e-t0)*.005;proj.rotate(rot);moving=true;draw()});
+}
+// Turn the globe so that these countries face the viewer.
+function flyTo(names){
+ if(!names||!names.length)return;stopSpin();
+ const c=d3.geoCentroid({type:'FeatureCollection',features:names.map(n=>byN[n])});
+ const from=rot.slice(),to=[-c[0],Math.max(-60,Math.min(60,-c[1])),0];
+ let dl=to[0]-from[0];dl-=360*Math.round(dl/360);to[0]=from[0]+dl;
+ if(Math.abs(dl)<8&&Math.abs(to[1]-from[1])<8)return;
+ const ip=d3.interpolate(from,to);if(flyT)flyT.stop();
+ flyT=d3.timer(e=>{const k=Math.min(1,e/900),q=d3.easeCubicInOut(k);rot=ip(q);proj.rotate(rot);moving=k<1;draw();if(k>=1){flyT.stop();flyT=null}});
+}
+function globeBuild(on){
+ const defs=svg.append('defs');
+ const g1=defs.append('radialGradient').attr('id','gShade').attr('cx','38%').attr('cy','32%').attr('r','70%');
+ g1.append('stop').attr('offset','0%').attr('stop-color','#fff').attr('stop-opacity',.28);
+ g1.append('stop').attr('offset','60%').attr('stop-color','#fff').attr('stop-opacity',0);
+ g1.append('stop').attr('offset','100%').attr('stop-color','#000').attr('stop-opacity',.16);
+ gMap=svg.append('g');
+ gMap.append('path').attr('class','sphere');
+ gMap.append('path').attr('class','grat');
+ on(gMap.selectAll('.t').data(feats).join('path').attr('class',f=>'t'+(f.properties.s==='s'?'':' off')));
+ gMap.append('path').attr('class','emb');
+ const small=feats.filter(f=>f.properties.s==='s'&&d3.geoArea(f)<2e-5);
+ dots=gMap.selectAll('.dot').data(small).join('circle').attr('class','dot').attr('r',2.8);
+ on(dots);
+ gMap.append('path').attr('class','ov-t');gMap.append('path').attr('class','ov-a');
+ gMap.append('path').attr('class','shade').attr('fill','url(#gShade)');
+ gMap.append('g').attr('class','lbls');
+ globeInit();
+ zoomB=d3.zoom().scaleExtent([.8,14]).clickDistance(6)
+  .on('start',e=>{if(e.sourceEvent){stopSpin();if(flyT){flyT.stop();flyT=null}}lastT=e.transform})
+  .on('zoom',e=>{const t=e.transform;
+   if(e.sourceEvent&&e.sourceEvent.type!=='wheel'&&lastT){const s=57.3/(R0*t.k);rot[0]+=(t.x-lastT.x)*s;rot[1]=Math.max(-80,Math.min(80,rot[1]-(t.y-lastT.y)*s))}
+   lastT=t;kNow=t.k;proj.rotate(rot).scale(R0*t.k);moving=true;redraw()})
+  .on('end',()=>{moving=false;redraw()});
+ svg.call(zoomB).on('dblclick.zoom',null);
+ $('#zin').onclick=()=>svg.transition().duration(350).call(zoomB.scaleBy,1.6);
+ $('#zout').onclick=()=>svg.transition().duration(350).call(zoomB.scaleBy,1/1.6);
+ startSpin();
+}
+
 // --- map ---
 function paint(flash){
  const cands=pickA?new Set([pickA,...nbE(pickA)]):null;
@@ -168,19 +252,17 @@ function paint(flash){
  const sel=gMap.selectAll('.t,.dot').classed('cand',f=>cands&&f.properties.s==='s'&&cands.has(owner(f.properties.n)));
  if(flash){const fs=new Set(flash);sel.filter(f=>fs.has(f.properties.n)).attr('fill','#fff').transition().duration(1200).attr('fill',fill);sel.filter(f=>!fs.has(f.properties.n)).attr('fill',fill)}
  else sel.attr('fill',fill);
- gMap.select('.emb').attr('d',path(topojson.mesh(topo,geoms,(a,b)=>a!==b&&owner(a.properties.n)!==owner(b.properties.n))));
- const ov=e=>path(topojson.merge(topo,terrs(e).map(n=>byN[n].g)));
- gMap.select('.ov-a').attr('d',pickA?ov(pickA):null);
- gMap.select('.ov-t').attr('d',pickT?ov(pickT):null);
  const em=empires();
- const L=Object.entries(em).filter(([,t])=>t.length>=3).map(([e,t])=>{const big=t.reduce((a,b)=>area[a]>area[b]?a:b);const [x,y]=path.centroid(byN[big]);return {e,x,y}});
- gMap.select('.lbls').selectAll('text').data(L,d=>d.e).join('text').attr('class','lbl').attr('x',d=>d.x).attr('y',d=>d.y).style('font-size',11/Math.sqrt(kNow)+'px').text(d=>d.e);
+ const L=Object.entries(em).filter(([,t])=>t.length>=3).map(([e,t])=>({e,c:byN[t.reduce((a,b)=>area[a]>area[b]?a:b)].c}));
+ globeGeo(pickA,pickT,L);
+ if(flash&&flash.length)flyTo(flash);
  const ks=Object.keys(em),top=ks.reduce((a,b)=>em[a].length>=em[b].length?a:b);
  $('#kDay').textContent=G.day;$('#kLeft').textContent=ks.length;
  $('#kTop').textContent=em[top].length>1?`${top} · ${em[top].length}`:'–';
  $('#hint').textContent=pre()&&VIEW==null?'The war begins on 1 January 2027. Pick your homeland.':VIEW!=null?(VIEW===0?'The world before the first conquest':`The world after day ${VIEW}`):pickA?(pickT?`${pickA} → ${pickT}`:`${pickA} selected. Now pick a highlighted neighbor.`):'Tap a country to choose the attacker.';
 }
 function clickTerr(n){
+ stopSpin();
  if(G.winner||VIEW!=null||pre())return;
  const e=owner(n);
  if(pickA&&e!==pickA&&nbE(pickA).includes(e))pickT=e;
@@ -294,8 +376,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='hDay'){stopPlay();const v=+e.target.value;viewDay(v>=LOG.length?null:v)}});
 document.addEventListener('change',e=>{
- if(e.target.id==='sA'){pickA=e.target.value||null;pickT=null}
- else if(e.target.id==='sT'){pickT=e.target.value||null}
+ if(e.target.id==='sA'){pickA=e.target.value||null;pickT=null;if(pickA)flyTo(terrs(pickA))}
+ else if(e.target.id==='sT'){pickT=e.target.value||null;if(pickT)flyTo(terrs(pickT))}
  else if(e.target.id==='sP'){predictE(e.target.value);return}
  else if(e.target.id==='sR'){if(e.target.value)rebel(e.target.value);return}
  else return;
@@ -318,27 +400,13 @@ async function boot(){
  feats.forEach((f,i)=>{f.g=geoms.geometries[i];byN[f.properties.n]=f});
  play=feats.filter(f=>f.properties.s==='s').map(f=>f.properties.n);
  for(const n of play){adj[n]=A[n]||[];area[n]=d3.geoArea(byN[n])}
- svg=d3.select('#map').attr('viewBox','0 0 960 500').attr('preserveAspectRatio','xMidYMid meet');
- const proj=d3.geoNaturalEarth1().fitExtent([[10,10],[950,490]],{type:'Sphere'});
- path=d3.geoPath(proj);
- gMap=svg.append('g');
- gMap.append('path').attr('class','sphere').attr('d',path({type:'Sphere'}));
+ svg=d3.select('#map');
  const tip=$('#tip');
  const hover=(e,f)=>{const p=f.properties;tip.textContent='';const b=document.createElement('strong');b.textContent=p.n;tip.append(b);
   if(p.s==='s'){const o=owner(p.n);tip.append(document.createElement('br'),o===p.n?'Independent':'Part of '+o)}else tip.append(document.createElement('br'),'Not in play');
   const r=$('#mapwrap').getBoundingClientRect();tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+14,r.width-200)+'px';tip.style.top=(e.clientY-r.top+14)+'px'};
  const on=s=>s.on('mousemove',hover).on('mouseleave',()=>tip.style.display='none').on('click',(e,f)=>{if(f.properties.s==='s')clickTerr(f.properties.n)});
- on(gMap.selectAll('.t').data(feats).join('path').attr('class',f=>'t'+(f.properties.s==='s'?'':' off')).attr('d',path));
- gMap.append('path').attr('class','emb');
- const small=feats.filter(f=>f.properties.s==='s'&&d3.geoArea(f)<2e-5);
- dots=gMap.selectAll('.dot').data(small).join('circle').attr('class','dot').attr('r',2.6).attr('cx',f=>path.centroid(f)[0]).attr('cy',f=>path.centroid(f)[1]);
- on(dots);
- gMap.append('path').attr('class','ov-t');gMap.append('path').attr('class','ov-a');
- gMap.append('g').attr('class','lbls');
- const zoom=d3.zoom().scaleExtent([1,16]).translateExtent([[0,0],[960,500]]).on('zoom',e=>{kNow=e.transform.k;gMap.attr('transform',e.transform);dots.attr('r',2.6/Math.sqrt(kNow));gMap.selectAll('.lbl').style('font-size',11/Math.sqrt(kNow)+'px')});
- svg.call(zoom);
- $('#zin').onclick=()=>svg.transition().call(zoom.scaleBy,1.6);
- $('#zout').onclick=()=>svg.transition().call(zoom.scaleBy,1/1.6);
+ globeBuild(on);
 
  replayColors();paint();render();ticker();
  if(!sb)return;

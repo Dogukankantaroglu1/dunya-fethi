@@ -32,7 +32,8 @@ header p{margin:4px 0 0;font-size:15px;color:var(--mute);max-width:56ch}
 .kpis b{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
 .kpis small{font-size:13px;color:var(--mute)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:12px max(20px,2.4vw) 20px;flex:1;min-height:560px}
-#mapwrap{position:relative;background:var(--sea);overflow:hidden;border-radius:24px}
+#mapwrap{position:relative;background:radial-gradient(circle at 50% 45%,light-dark(#fbfbfd,#1a1d24) 0%,light-dark(#eef0f4,#07080a) 70%);overflow:hidden;border-radius:24px}
+#map{cursor:grab}#map:active{cursor:grabbing}
 #map{width:100%;height:100%;display:block;touch-action:none}
 .t{stroke:var(--edge);stroke-width:.5px;vector-effect:non-scaling-stroke;cursor:pointer;transition:opacity .25s}
 .t:hover{filter:brightness(.96)}
@@ -44,7 +45,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:12p
 .ov-t{fill:none;stroke:var(--ink);stroke-width:2px;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
 .lbl{font:600 11px -apple-system,BlinkMacSystemFont,Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-opacity:.85;stroke-width:3px;pointer-events:none;text-anchor:middle;letter-spacing:-.01em}
 .grat{display:none}
-.sphere{fill:light-dark(#dfe7ef,#12161c)}
+.sphere{fill:light-dark(#d9e6f2,#101a26)}
+.grat{fill:none;stroke:light-dark(#fff,#1f2a38);stroke-opacity:.7;stroke-width:.6px;pointer-events:none}
+.shade{pointer-events:none}
 #toast{position:absolute;left:50%;top:16px;transform:translateX(-50%) translateY(-6px);background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);color:var(--ink);padding:10px 20px;border-radius:999px;font-weight:600;font-size:15px;box-shadow:var(--sh);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;max-width:calc(100% - 28px);text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
 .zoom{position:absolute;right:14px;bottom:14px;display:grid;background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
@@ -164,6 +167,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 <script src="config.js"></script>
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
+<script src="vendor/topojson-simplify.min.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="app.js"></script>
 </body>

@@ -340,6 +340,10 @@ function renderPane(){
  const P=$('#pane'),em=empires(),ks=Object.keys(em);
  if(tab==='rules'){P.innerHTML=$('#rules').innerHTML;return}
  if(tab==='home'){P.innerHTML=homeHTML();return}
+ if(tab==='support'){const u=(window.DF_CONFIG||{}).donate||'',ok=/^https:\/\//.test(u);
+  P.innerHTML=`<h2>Support the creator</h2><div class="sup"><b>Keep the war going</b><p>World Conquest is free, has no ads and is made by one person. Donations pay for the server and the domain, and keep new features coming.</p></div>
+  ${ok?`<a class="share" href="${esc(u)}" target="_blank" rel="noopener">♥ Support World Conquest</a>`:'<p class="note">The donation page opens soon. Thank you for playing!</p>'}
+  <p class="note">Donating is optional and gives no advantage in the game: every player gets the same one vote per round.</p>`;return}
  if(tab==='threat'){P.innerHTML=threatHTML();return}
  if(tab==='missions'){P.innerHTML=missionsHTML();return}
  if(tab==='emp'){

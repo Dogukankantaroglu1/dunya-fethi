@@ -161,44 +161,73 @@ function renderAuth(){
 }
 
 // --- globe ---
-// Orthographic globe drawn in SVG. While it moves (drag, spin, fly) a simplified copy of the
-// borders is drawn, and the full detail comes back when it stops, so it stays smooth on phones.
-let proj,R0=240,rot=[-55,-28,0],topoLo,byLo={},moving=false,rafQ=false,spin=null,flyT=null,zoomB,lastT=null;
-const GX={emb:null,embLo:null,ovA:null,ovALo:null,ovT:null,ovTLo:null,L:[]},GRAT=d3.geoGraticule10();
+// Orthographic globe. At rest it is SVG (hover, tap). While it moves (drag, spin, fly) the same
+// full-detail map is painted on a canvas, which phones draw much faster, and the SVG waits hidden.
+let proj,cpath,cv,ctx,R0=240,Wv=960,Hv=500,DPR=1,rot=[-55,-28,0],moving=false,rafQ=false,spin=null,flyT=null,zoomB,lastT=null;
+const GX={emb:null,all:null,ovA:null,ovT:null,L:[]},GRAT=d3.geoGraticule10();
 const front=c=>d3.geoDistance(c,[-rot[0],-rot[1]])<Math.PI/2-.02;
+// Drop degenerate rings (repeated points, spikes, zero area). They make d3's globe clipping
+// paint the whole sphere at some angles.
+function cleanGeom(g){
+ if(!g||(g.type!=='Polygon'&&g.type!=='MultiPolygon'))return g;
+ const same=(a,b)=>Math.abs(a[0]-b[0])<1e-9&&Math.abs(a[1]-b[1])<1e-9;
+ const ring=r=>{let p=r.slice(0,-1).filter((q,i,a)=>!same(q,a[(i+a.length-1)%a.length]));
+  for(let ch=true;ch&&p.length>2;){ch=false;for(let i=0;i<p.length;i++){if(same(p[(i+p.length-1)%p.length],p[(i+1)%p.length])){p.splice(i,1);p=p.filter((q,j,b)=>!same(q,b[(j+b.length-1)%b.length]));ch=true;break}}}
+  if(p.length<3)return null;let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1]}
+  return Math.abs(s/2)<1e-6?null:[...p,p[0]]};
+ const P=(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(pl=>{const o=ring(pl[0]);return o?[o,...pl.slice(1).map(ring).filter(Boolean)]:null}).filter(p=>p&&d3.geoArea({type:'Polygon',coordinates:p})<2*Math.PI);
+ return P.length?{type:'MultiPolygon',coordinates:P}:g;
+}
 function globeInit(){
- const p=topojson.presimplify(JSON.parse(JSON.stringify(topo)));
- topoLo=topojson.simplify(p,topojson.quantile(p,.15));
- const gl=topoLo.objects.countries.geometries,lo=topojson.feature(topoLo,topoLo.objects.countries).features;
- // Simplifying can turn a small ring inside out, which would paint the whole globe: drop such rings.
- const fixLo=(g,full)=>{if(!g.geometry)return full;const P=g.geometry.type==='Polygon'?[g.geometry.coordinates]:g.geometry.type==='MultiPolygon'?g.geometry.coordinates:null;
-  if(!P)return g;const ok=P.filter(c=>d3.geoArea({type:'Polygon',coordinates:c})<2*Math.PI);
-  return ok.length?{type:'Feature',properties:g.properties,geometry:{type:'MultiPolygon',coordinates:ok}}:full};
- feats.forEach((f,i)=>{f.lo=fixLo(lo[i],f);byLo[f.properties.n]=gl[i];f.c=d3.geoCentroid(f)});
+ feats.forEach(f=>{f.geometry=cleanGeom(f.geometry);f.c=d3.geoCentroid(f);f.lo=f});
+ // A light copy of the borders for drawing while moving, checked offline at thousands of angles.
+ fetch('world1453-lo.json').then(r=>r.ok?r.json():null).then(L=>{if(!L||L.length!==feats.length)return;
+  feats.forEach((f,i)=>{f.lo=L[i].length?{type:'Feature',geometry:{type:'MultiPolygon',coordinates:L[i]}}:null})}).catch(()=>{});
  proj=d3.geoOrthographic().rotate(rot).clipAngle(90).precision(.7);
  path=d3.geoPath(proj);
- const size=()=>{const r=$('#mapwrap').getBoundingClientRect(),W=Math.max(200,r.width),H=Math.max(200,r.height);
-  svg.attr('viewBox',`0 0 ${W} ${H}`);R0=Math.min(W,H)/2-16;proj.translate([W/2,H/2]).scale(R0*kNow);draw()};
+ cv=document.createElement('canvas');cv.className='gcv';cv.setAttribute('aria-hidden','true');$('#map').after(cv);ctx=cv.getContext('2d');
+ const size=()=>{const r=$('#mapwrap').getBoundingClientRect();Wv=Math.max(200,r.width);Hv=Math.max(200,r.height);DPR=Math.min(2,window.devicePixelRatio||1);
+  svg.attr('viewBox',`0 0 ${Wv} ${Hv}`);cv.width=Math.round(Wv*DPR);cv.height=Math.round(Hv*DPR);
+  R0=Math.min(Wv,Hv)/2-16;proj.translate([Wv/2,Hv/2]).scale(R0*kNow);cpath=d3.geoPath(proj,ctx);draw()};
  new ResizeObserver(size).observe($('#mapwrap'));size();
 }
+function drawCanvas(){
+ const c=ctx,S={type:'Sphere'},[cx,cy]=proj.translate(),R=proj.scale();
+ c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,Wv,Hv);
+ c.beginPath();cpath(S);c.fillStyle='#c3cfbd';c.fill();
+ c.beginPath();cpath(GRAT);c.setLineDash([2,3]);c.strokeStyle='rgba(122,90,53,.28)';c.lineWidth=.5;c.stroke();c.setLineDash([]);
+ const picking=$('#map').classList.contains('picking');
+ c.lineJoin='round';c.strokeStyle='rgba(80,56,32,.55)';c.lineWidth=.6;
+ gMap.selectAll('.t').each(function(f){if(!f.lo)return;c.beginPath();cpath(f.lo);c.globalAlpha=picking&&!this.classList.contains('cand')?.42:1;c.fillStyle=this.getAttribute('fill')||'#cdbf9c';c.fill();c.stroke()});
+ c.globalAlpha=1;
+ if(GX.ovT){c.beginPath();cpath(GX.ovT);c.setLineDash([4,3]);c.strokeStyle='#3b2a1a';c.lineWidth=2;c.stroke();c.setLineDash([])}
+ if(GX.ovA){c.beginPath();cpath(GX.ovA);c.strokeStyle='#a3271b';c.lineWidth=2.5;c.stroke()}
+ const g=c.createRadialGradient(cx-.24*R,cy-.36*R,0,cx-.24*R,cy-.36*R,1.4*R*1.05);
+ g.addColorStop(0,'rgba(255,248,230,.1)');g.addColorStop(.6,'rgba(255,248,230,0)');g.addColorStop(1,'rgba(74,46,16,.38)');
+ c.beginPath();cpath(S);c.fillStyle=g;c.fill();
+ c.font="400 13px 'IM Fell English',Georgia,serif";c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(243,231,201,.9)';c.fillStyle='#3b2a1a';
+ for(const l of GX.L)if(front(l.c)){const [x,y]=proj(l.c);c.strokeText(l.e,x,y);c.fillText(l.e,x,y)}
+}
 function draw(){
- rafQ=false;const lo=moving,d=g=>g?path(g):null;
+ rafQ=false;
+ if(moving){gMap.attr('visibility','hidden');cv.style.visibility='visible';drawCanvas();return}
+ cv.style.visibility='hidden';gMap.attr('visibility',null);
+ const d=g=>g?path(g):null;
  gMap.selectAll('.sphere,.shade').attr('d',path({type:'Sphere'}));
  gMap.select('.grat').attr('d',path(GRAT));
- gMap.selectAll('.t').attr('d',f=>path(lo?f.lo:f));
- gMap.select('.emb').attr('d',d(lo?GX.embLo:GX.emb));
- gMap.select('.ov-a').attr('d',d(lo?GX.ovALo:GX.ovA));
- gMap.select('.ov-t').attr('d',d(lo?GX.ovTLo:GX.ovT));
+ gMap.selectAll('.t').attr('d',f=>path(f));
+ gMap.select('.emb').attr('d',d(GX.emb));
+ gMap.select('.ov-a').attr('d',d(GX.ovA));
+ gMap.select('.ov-t').attr('d',d(GX.ovT));
  dots.attr('display',f=>front(f.c)?null:'none').attr('cx',f=>proj(f.c)[0]).attr('cy',f=>proj(f.c)[1]);
  gMap.selectAll('.lbl').attr('display',x=>front(x.c)?null:'none').attr('x',x=>proj(x.c)[0]).attr('y',x=>proj(x.c)[1]);
 }
 const redraw=()=>{if(!rafQ){rafQ=true;requestAnimationFrame(draw)}};
 // Called from paint(): borders between empires, picked overlays and labels.
 function globeGeo(a,t,L){
- const mesh=(tp,o)=>topojson.mesh(tp,o,(x,y)=>x!==y&&owner(x.properties.n)!==owner(y.properties.n));
- GX.emb=mesh(topo,geoms);GX.embLo=mesh(topoLo,topoLo.objects.countries);
- const ov=e=>e?[topojson.merge(topo,terrs(e).map(n=>byN[n].g)),topojson.merge(topoLo,terrs(e).map(n=>byLo[n]))]:[null,null];
- [GX.ovA,GX.ovALo]=ov(a);[GX.ovT,GX.ovTLo]=ov(t);
+ GX.emb=topojson.mesh(topo,geoms,(x,y)=>x!==y&&owner(x.properties.n)!==owner(y.properties.n));
+ const ov=e=>e?topojson.merge(topo,terrs(e).map(n=>byN[n].g)):null;
+ GX.ovA=ov(a);GX.ovT=ov(t);GX.L=L;
  gMap.select('.lbls').selectAll('text').data(L,x=>x.e).join('text').attr('class','lbl').text(x=>x.e);
  draw();
 }

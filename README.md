@@ -1,12 +1,12 @@
 # World Conquest
 
-Every day, everyone votes: **who should invade whom today?** The winner swallows its neighbor and the map changes color. Swallowed countries can rebel and win back their independence. In the end, one empire remains. **Launch: 1 January 2027, midnight Turkey time.**
+Every day, everyone votes: **who should invade whom today?** The winner swallows its neighbor and the map changes color. Swallowed countries can rebel and win back their independence. In the end, one empire remains. **Launch: 1 January 2027, midnight Turkey time.** The board is the world of 1453, the year Constantinople fell: 155 kingdoms, empires, city-states and peoples on a parchment globe.
 
-Players pick a permanent homeland, build daily voting streaks, predict the day's conqueror to earn badges (Seer, Strategist, Oracle, Prophet), and can rewind the map to any past day. Voting is secret until the daily close. The map is the world of 1999 (190 states), with a ticker of real 1999 events.
+Players pick a permanent homeland, build daily voting streaks, predict the day's conqueror to earn badges (Seer, Strategist, Oracle, Prophet), and can rewind the map to any past day. Voting is secret until the daily close. The map is the world of 1453 (155 realms), with a ticker of events from the 1450s.
 
 - `index.html`, `app.js`, `config.js`: the multiplayer site (Google sign-in, Supabase)
 - `supabase.sql`: database, vote rules and the daily close at 18:00 UTC
-- `world1999.json`, `adj.json`, `events1999.json`: 1999 map, neighbor links, 1999 events
+- `world1453.json`, `adj.json`, `events1453.json`: 1453 map, neighbor links, 1450s events
 - `demo/`: a serverless demo with simulated players, saved in one browser
 - `tools/`: scripts that build the map and the neighbor links
 
@@ -68,3 +68,6 @@ To change the database, add a new file such as `db/migrations/0004_something.sql
 - Only Google accounts can vote (checked in the database), and a vote can be changed at most once every 2 seconds.
 - Supabase's free plan covers 50,000 monthly active users.
 - With rebellions the game can take noticeably longer than 189 days; raise `rebel_share` to speed it up.
+
+## Map data
+The 1453 borders are derived from [historical-basemaps](https://github.com/aourednik/historical-basemaps) (GPL-3.0) and Natural Earth (public domain). See `tools/1453/README.md`.

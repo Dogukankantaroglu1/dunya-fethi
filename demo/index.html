@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>World Conquest</title>
-<meta name="claude:search" content="World Conquest: a daily voting conquest game prototype on the 1999 political world map. Every day players vote on which country should invade which neighbor; the winning empire swallows it and the map changes color, while swallowed countries can rebel; in the end one empire remains. Minimal pastel map with a vote panel, rebellion votes, rankings, a chronicle, a shareable map of the day and a ticker of real 1999 events.">
+<meta name="claude:search" content="World Conquest: a daily voting conquest game prototype on the world map of 1453 of 1453. Every day players vote on which country should invade which neighbor; the winning empire swallows it and the map changes color, while swallowed countries can rebel; in the end one empire remains. Minimal pastel map with a vote panel, rebellion votes, rankings, a chronicle, a shareable map of the day and a ticker of real 1999 events.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f5f5f7,#000);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#98989d);
@@ -120,6 +120,21 @@ img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin
 .hrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
 .hrow input{width:100%;accent-color:var(--blue)}.hrow b{font-size:14px;white-space:nowrap}
 #hLive{margin-top:8px}
+
+/* parchment map (c. 1453) */
+#mapwrap{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 45%,#f6ecd3 0%,#ead9b2 60%,#d6bd8a 100%) !important}
+.sphere{fill:#c3cfbd}
+.grat{fill:none;stroke:#7a5a35;stroke-opacity:.28;stroke-width:.5px;stroke-dasharray:2 3}
+.t{stroke:#6b4f32;stroke-opacity:.38}
+.dot{stroke:#5a3e23}
+.emb{stroke:#3b2a1a;stroke-opacity:.8;stroke-width:1.1px}
+.lbl{font:400 13px 'IM Fell English',Georgia,serif;fill:#3b2a1a;stroke:#f3e7c9;stroke-opacity:.9;letter-spacing:.02em}
+.ov-a{stroke:#a3271b}
+.ov-t{stroke:#3b2a1a}
+header h1{font-family:'IM Fell English',Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:0}
+.news .yr{font-family:'IM Fell English',Georgia,serif;font-weight:400;font-size:15px;background:#7a4a24;color:#f6ecd3}
+#map .t.off{fill:#cdbf9c}
+#kTop{display:inline-block;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 </style>
 </head>
 <body>
@@ -127,9 +142,9 @@ img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin
  <div><h1>World Conquest</h1><p>Every day, everyone votes: who should invade whom today? The winner swallows its neighbor. In the end, one empire remains.</p></div>
  <div class="kpis"><div><b id="kDay">1</b><small>Day</small></div><div><b id="kLeft">190</b><small>Empires left</small></div><div><b id="kTop">–</b><small>Largest</small></div></div>
 </header>
-<div class="news" aria-live="polite"><span class="yr">1999</span><span id="newsTxt"></span></div>
+<div class="news" aria-live="polite"><span class="yr">1453</span><span id="newsTxt"></span></div>
 <main>
- <div id="mapwrap"><svg id="map" role="img" aria-label="1999 world map colored by empire"></svg>
+ <div id="mapwrap"><svg id="map" role="img" aria-label="World map of 1453 colored by empire"></svg>
   <div id="toast" role="status" aria-live="polite"></div><div id="tip"></div>
   <div id="hint">Loading map…</div>
   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
@@ -149,7 +164,7 @@ img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin
   <li>The winner swallows <b>all the territory</b> of the target empire, and the map takes on its color.</li>
   <li><b>Rebellion:</b> you also get a second daily vote. A swallowed country wins back its independence if at least 40% of the day's voters back it. At most one rebellion succeeds per day.</li>
   <li>Neighbors share a land border. Islands and countries with a single neighbor are linked by sea to the nearest countries.</li>
-  <li>Dependent territories (Greenland, Puerto Rico and others) and disputed areas are not in play and stay gray.</li>
+  <li>The map is the world around 1453, the year Constantinople fell. Kingdoms, empires, city-states and tribal peoples are all in play. Borders are approximate, as on any old map.</li>
   <li><b>Homeland:</b> pick one country once. If it gets swallowed you stay loyal to it, and it counts as a citizen of whichever empire rules it.</li>
   <li><b>Streak:</b> vote on consecutive days to grow your streak. Skip a day and it starts over.</li>
   <li><b>Prediction:</b> guess which empire will conquer today. Right guesses earn badges: Seer (1), Strategist (3), Oracle (7), Prophet (15).</li>
@@ -166,7 +181,7 @@ img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n.toLocaleString('en-US');
-const PAL=['#9cc3ea','#f5bd8f','#a9d6a3','#cdb6e6','#f3a8a3','#f4d781','#94d4cb','#e7b3d1','#c3cf8c','#b5bde8'];
+const PAL=['#d69a5c','#9fb06a','#c47b62','#7ea08f','#d9b35f','#a98aac','#6f97a5','#bf9274','#aaa553','#dba383'];
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 const rng=seed=>{let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 const KEY='world-conquest-en-v1';
@@ -174,25 +189,25 @@ const KEY='world-conquest-en-v1';
 function makeCard(o){
  const W=1200,H=675,cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
  const x=cv.getContext('2d');x.scale(2,2);
- const F='-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif';
- x.fillStyle='#f5f5f7';x.fillRect(0,0,W,H);
- x.fillStyle='#1d1d1f';x.font=`700 54px ${F}`;x.fillText('World Conquest',48,92);
- x.fillStyle='#6e6e73';x.font=`500 24px ${F}`;x.fillText(o.sub,50,128);
- x.textAlign='right';x.fillStyle='#1d1d1f';x.font=`700 46px ${F}`;x.fillText(String(o.left),W-48,86);
- x.fillStyle='#6e6e73';x.font=`500 18px ${F}`;x.fillText('empires left',W-48,114);x.textAlign='left';
+ const F='-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif',FS='"IM Fell English",Georgia,"Times New Roman",serif';
+ {const g=x.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,W*.75);g.addColorStop(0,'#f4e9cf');g.addColorStop(1,'#dcc697');x.fillStyle=g;x.fillRect(0,0,W,H)}
+ x.fillStyle='#3b2a1a';x.font=`400 58px ${FS}`;x.fillText('World Conquest',48,92);
+ x.fillStyle='#6b5538';x.font=`italic 400 24px ${FS}`;x.fillText(o.sub,50,128);
+ x.textAlign='right';x.fillStyle='#3b2a1a';x.font=`400 50px ${FS}`;x.fillText(String(o.left),W-48,86);
+ x.fillStyle='#6b5538';x.font=`italic 400 19px ${FS}`;x.fillText('empires left',W-48,114);x.textAlign='left';
  const proj=d3.geoNaturalEarth1().fitExtent([[40,148],[W-40,H-(o.url?118:92)]],{type:'Sphere'});const p=d3.geoPath(proj,x);
- x.beginPath();p({type:'Sphere'});x.fillStyle='#e3eaf1';x.fill();
- for(const f of o.feats){x.beginPath();p(f);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='#ffffff';x.lineWidth=.4;x.stroke()}
- x.beginPath();p(o.mesh);x.strokeStyle='rgba(29,29,31,.5)';x.lineWidth=.9;x.lineJoin='round';x.stroke();
- for(const f of o.dots){const [a,b]=proj(d3.geoCentroid(f));x.beginPath();x.arc(a,b,2.4,0,7);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='#fff';x.lineWidth=.8;x.stroke()}
- if(o.hi){x.beginPath();p(o.hi);x.strokeStyle='#ff3b30';x.lineWidth=2.2;x.stroke()}
- x.textAlign='center';x.font=`600 13px ${F}`;
- for(const l of o.labels){const [a,b]=proj(l.c);x.strokeStyle='rgba(245,245,247,.9)';x.lineWidth=3.5;x.strokeText(l.e,a,b);x.fillStyle='#1d1d1f';x.fillText(l.e,a,b)}
- x.textAlign='left';x.font=`600 21px ${F}`;x.fillStyle='#1d1d1f';
+ x.beginPath();p({type:'Sphere'});x.fillStyle='#c3cfbd';x.fill();x.beginPath();p(d3.geoGraticule10());x.strokeStyle='rgba(107,79,50,.25)';x.lineWidth=.5;x.stroke();
+ for(const f of o.feats){x.beginPath();p(f);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='rgba(90,62,35,.35)';x.lineWidth=.4;x.stroke()}
+ x.beginPath();p(o.mesh);x.strokeStyle='rgba(59,42,26,.8)';x.lineWidth=1;x.lineJoin='round';x.stroke();
+ for(const f of o.dots){const [a,b]=proj(d3.geoCentroid(f));x.beginPath();x.arc(a,b,2.4,0,7);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='#5a3e23';x.lineWidth=.6;x.stroke()}
+ if(o.hi){x.beginPath();p(o.hi);x.strokeStyle='#a3271b';x.lineWidth=2.4;x.stroke()}
+ x.textAlign='center';x.font=`400 15px ${FS}`;
+ for(const l of o.labels){const [a,b]=proj(l.c);x.strokeStyle='rgba(244,233,207,.9)';x.lineWidth=3.5;x.strokeText(l.e,a,b);x.fillStyle='#3b2a1a';x.fillText(l.e,a,b)}
+ x.textAlign='left';x.font=`400 23px ${FS}`;x.fillStyle='#3b2a1a';
  const mw=W-96,ws=o.line.split(' '),ls=[''];
  for(const w of ws){const t=(ls[ls.length-1]+' '+w).trim();if(x.measureText(t).width>mw&&ls[ls.length-1]){if(ls.length===2){ls[1]+='…';break}ls.push(w)}else ls[ls.length-1]=t}
  ls.forEach((l,i)=>x.fillText(l,48,H-(o.url?62:40)+(i-(ls.length-1))*28));
- if(o.url){x.fillStyle='#0071e3';x.font=`600 18px ${F}`;x.fillText(o.url,48,H-28)}
+ if(o.url){x.fillStyle='#8a3b12';x.font=`600 18px ${F}`;x.fillText(o.url,48,H-28)}
  return cv;
 }
 
@@ -278,7 +293,7 @@ let tt;function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add(
 // --- globe ---
 // Orthographic globe drawn in SVG. While it moves (drag, spin, fly) a simplified copy of the
 // borders is drawn, and the full detail comes back when it stops, so it stays smooth on phones.
-let proj,R0=240,rot=[-78,-18,0],topoLo,byLo={},moving=false,rafQ=false,spin=null,flyT=null,zoomB,lastT=null;
+let proj,R0=240,rot=[-55,-28,0],topoLo,byLo={},moving=false,rafQ=false,spin=null,flyT=null,zoomB,lastT=null;
 const GX={emb:null,embLo:null,ovA:null,ovALo:null,ovT:null,ovTLo:null,L:[]},GRAT=d3.geoGraticule10();
 const front=c=>d3.geoDistance(c,[-rot[0],-rot[1]])<Math.PI/2-.02;
 function globeInit(){
@@ -332,9 +347,9 @@ function flyTo(names){
 function globeBuild(on){
  const defs=svg.append('defs');
  const g1=defs.append('radialGradient').attr('id','gShade').attr('cx','38%').attr('cy','32%').attr('r','70%');
- g1.append('stop').attr('offset','0%').attr('stop-color','#fff').attr('stop-opacity',.28);
+ g1.append('stop').attr('offset','0%').attr('stop-color','#fff8e6').attr('stop-opacity',.1);
  g1.append('stop').attr('offset','60%').attr('stop-color','#fff').attr('stop-opacity',0);
- g1.append('stop').attr('offset','100%').attr('stop-color','#000').attr('stop-opacity',.16);
+ g1.append('stop').attr('offset','100%').attr('stop-color','#4a2e10').attr('stop-opacity',.38);
  gMap=svg.append('g');
  gMap.append('path').attr('class','sphere');
  gMap.append('path').attr('class','grat');
@@ -468,10 +483,10 @@ function renderCard(P){
  const em=empires(),ks=Object.keys(em),last=S.log[0];
  const L=Object.entries(em).filter(([,t])=>t.length>=3).map(([e,t])=>({e,c:d3.geoCentroid(byN[t.reduce((a,b)=>area[a]>area[b]?a:b)])}));
  const cv=makeCard({feats,dots:feats.filter(f=>f.properties.s==='s'&&d3.geoArea(f)<2e-5),
-  fill:f=>f.properties.s==='s'?col(owner(f.properties.n)):'#dcdce1',
+  fill:f=>f.properties.s==='s'?col(owner(f.properties.n)):'#cdbf9c',
   mesh:topojson.mesh(topo,geoms,(a,b)=>a!==b&&owner(a.properties.n)!==owner(b.properties.n)),
   hi:last&&ks.length>1&&em[last.a]?topojson.merge(topo,terrs(last.a).map(n=>byN[n].g)):null,
-  labels:L,left:ks.length,sub:last?`The world after day ${last.d} · 1999 map`:'Day one · 1999 map',
+  labels:L,left:ks.length,sub:last?`The world after day ${last.d} · map of 1453`:'Day one · the world of 1453',
   line:ks.length===1?`${ks[0]} conquered the world.`:last?evText(last):'One vote a day: who should invade whom?',url:''});
  cardURL=cv.toDataURL('image/png');window._cv=cv;
  P.innerHTML=`<h2>Map of the day</h2><p class="note">Updates by itself every evening after voting closes. On the real site it downloads in one click; in this demo, copy it or right-click the image to save it.</p><img class="card" alt="Today's world map" src="${cardURL}"><div class="row"><button class="btn red" id="copyCard">Copy image</button></div>`;
@@ -492,7 +507,7 @@ document.addEventListener('click',e=>{
  if(b.id==='end'){endDay(false);return}
  if(b.id==='auto'){if(timer){clearInterval(timer);timer=null}else timer=setInterval(()=>endDay(true),350);render();return}
  if(b.id==='reset'){
-  if(b.dataset.sure){if(timer){clearInterval(timer);timer=null}S=fresh();S.tab='vote';colorAll();genCand();save();paint();render();toast('New game: 190 states, 1999',2000)}
+  if(b.dataset.sure){if(timer){clearInterval(timer);timer=null}S=fresh();S.tab='vote';colorAll();genCand();save();paint();render();toast('New game: the world of 1453',2000)}
   else{b.dataset.sure=1;b.textContent='Sure? Press again';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=Object.keys(empires()).length===1?'Start a new game':'New game'}},3000)}
  }
 });
@@ -507,9 +522,9 @@ document.addEventListener('change',e=>{
  save();paint();render();
 });
 
-// --- 1999 news ticker: one real event per country, rotating ---
+// --- 1453 chronicle ticker: one event per realm, rotating ---
 async function ticker(){
- let ev;try{ev=await (await fetch('events1999.json')).json()}catch(e){document.querySelector('.news').style.display='none';return}
+ let ev;try{ev=await (await fetch('events1453.json')).json()}catch(e){document.querySelector('.news').style.display='none';return}
  const keys=Object.keys(ev).sort(()=>Math.random()-.5),el=$('#newsTxt');let i=0;
  const show=()=>{const n=keys[i++%keys.length],o=owner(n);
   el.innerHTML=`<b>${esc(n)}</b> · ${esc(ev[n])}${o!==n?` <span style="color:var(--mute)">Now ruled by ${esc(o)}.</span>`:''}`};
@@ -517,29 +532,16 @@ async function ticker(){
 }
 
 async function boot(){
- const r=await fetch('world1999.json');topo=await r.json();geoms=topo.objects.countries;
+ const [r,ra]=await Promise.all([fetch('world1453.json'),fetch('adj.json')]);topo=await r.json();const A=await ra.json();geoms=topo.objects.countries;
  feats=topojson.feature(topo,geoms).features;
- const nb=topojson.neighbors(geoms.geometries);
  feats.forEach((f,i)=>{f.g=geoms.geometries[i];byN[f.properties.n]=f;f.i=i});
  play=feats.filter(f=>f.properties.s==='s').map(f=>f.properties.n);
- const P=new Set(play);
- for(const n of play){adj[n]=new Set(nb[byN[n].i].map(j=>feats[j].properties.n).filter(m=>P.has(m)));area[n]=d3.geoArea(byN[n])}
- // sea links
- const cen={};for(const n of play)cen[n]=d3.geoCentroid(byN[n]);
- const link=(a,b)=>{adj[a].add(b);adj[b].add(a)};
- const near=(n,ex)=>play.filter(m=>m!==n&&!ex.has(m)).sort((a,b)=>d3.geoDistance(cen[n],cen[a])-d3.geoDistance(cen[n],cen[b]));
- for(const n of play){const c=adj[n].size;const need=c===0?3:c===1?1:0;near(n,adj[n]).slice(0,need).forEach(m=>link(n,m))}
- // make the graph connected
- for(;;){const seen=new Set([play[0]]),st=[play[0]];while(st.length)for(const m of adj[st.pop()])if(!seen.has(m)){seen.add(m);st.push(m)}
-  if(seen.size===play.length)break;
-  let best=null;for(const a of seen)for(const b of play)if(!seen.has(b)){const d=d3.geoDistance(cen[a],cen[b]);if(!best||d<best[2])best=[a,b,d]}
-  link(best[0],best[1])}
- for(const n of play)adj[n]=[...adj[n]];
+ for(const n of play){adj[n]=A[n]||[];area[n]=d3.geoArea(byN[n])}
 
  svg=d3.select('#map');
  const tip=$('#tip');
  const hover=(e,f)=>{const p=f.properties;tip.textContent='';const b=document.createElement('strong');b.textContent=p.n;tip.append(b);
-  if(p.s==='s'){const o=owner(p.n);tip.append(document.createElement('br'),o===p.n?'Independent':'Part of '+o)}else tip.append(document.createElement('br'),'Not in play');
+  if(p.s==='s'){const o=owner(p.n);tip.append(document.createElement('br'),o===p.n?'Independent':'Part of '+o)}else tip.append(document.createElement('br'),'Uncharted');
   const r=$('#mapwrap').getBoundingClientRect();tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+14,r.width-200)+'px';tip.style.top=(e.clientY-r.top+14)+'px'};
  const on=s=>s.on('mousemove',hover).on('mouseleave',()=>tip.style.display='none').on('click',(e,f)=>{if(f.properties.s==='s')clickTerr(f.properties.n)});
  globeBuild(on);

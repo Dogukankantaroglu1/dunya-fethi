@@ -7,7 +7,7 @@ Bu klasördeki site Google ile giriş yapan gerçek oyuncularla çalışır. Oyl
 Dosyalar:
 - `index.html`, `app.js`: site
 - `config.js`: Supabase adresini ve anahtarını yazacağınız tek dosya
-- `world1999.json`, `adj.json`, `events1999.json`: 1999 haritası, komşuluklar ve 1999 olayları
+- `world1453.json`, `adj.json`, `events1453.json`: 1453 haritası, komşuluklar ve 1450'lerin olayları
 - `supabase.sql`: veritabanı kurulumu (tablolar, oy kuralları, günlük kapanış)
 
 Toplam süre yaklaşık 20-30 dakika. Hepsi ücretsiz.

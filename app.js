@@ -3,32 +3,32 @@
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en-US');
-const PAL=['#9cc3ea','#f5bd8f','#a9d6a3','#cdb6e6','#f3a8a3','#f4d781','#94d4cb','#e7b3d1','#c3cf8c','#b5bde8'];
+const PAL=['#d69a5c','#9fb06a','#c47b62','#7ea08f','#d9b35f','#a98aac','#6f97a5','#bf9274','#aaa553','#dba383'];
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 const CLOSE_UTC_HOUR=18; // 21:00 Turkey time (UTC+3)
 // "Map of the day" share image (1200x675, X/Twitter size)
 function makeCard(o){
  const W=1200,H=675,cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
  const x=cv.getContext('2d');x.scale(2,2);
- const F='-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif';
- x.fillStyle='#f5f5f7';x.fillRect(0,0,W,H);
- x.fillStyle='#1d1d1f';x.font=`700 54px ${F}`;x.fillText('World Conquest',48,92);
- x.fillStyle='#6e6e73';x.font=`500 24px ${F}`;x.fillText(o.sub,50,128);
- x.textAlign='right';x.fillStyle='#1d1d1f';x.font=`700 46px ${F}`;x.fillText(String(o.left),W-48,86);
- x.fillStyle='#6e6e73';x.font=`500 18px ${F}`;x.fillText('empires left',W-48,114);x.textAlign='left';
+ const F='-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif',FS='"IM Fell English",Georgia,"Times New Roman",serif';
+ {const g=x.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,W*.75);g.addColorStop(0,'#f4e9cf');g.addColorStop(1,'#dcc697');x.fillStyle=g;x.fillRect(0,0,W,H)}
+ x.fillStyle='#3b2a1a';x.font=`400 58px ${FS}`;x.fillText('World Conquest',48,92);
+ x.fillStyle='#6b5538';x.font=`italic 400 24px ${FS}`;x.fillText(o.sub,50,128);
+ x.textAlign='right';x.fillStyle='#3b2a1a';x.font=`400 50px ${FS}`;x.fillText(String(o.left),W-48,86);
+ x.fillStyle='#6b5538';x.font=`italic 400 19px ${FS}`;x.fillText('empires left',W-48,114);x.textAlign='left';
  const proj=d3.geoNaturalEarth1().fitExtent([[40,148],[W-40,H-(o.url?118:92)]],{type:'Sphere'});const p=d3.geoPath(proj,x);
- x.beginPath();p({type:'Sphere'});x.fillStyle='#e3eaf1';x.fill();
- for(const f of o.feats){x.beginPath();p(f);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='#ffffff';x.lineWidth=.4;x.stroke()}
- x.beginPath();p(o.mesh);x.strokeStyle='rgba(29,29,31,.5)';x.lineWidth=.9;x.lineJoin='round';x.stroke();
- for(const f of o.dots){const [a,b]=proj(d3.geoCentroid(f));x.beginPath();x.arc(a,b,2.4,0,7);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='#fff';x.lineWidth=.8;x.stroke()}
- if(o.hi){x.beginPath();p(o.hi);x.strokeStyle='#ff3b30';x.lineWidth=2.2;x.stroke()}
- x.textAlign='center';x.font=`600 13px ${F}`;
- for(const l of o.labels){const [a,b]=proj(l.c);x.strokeStyle='rgba(245,245,247,.9)';x.lineWidth=3.5;x.strokeText(l.e,a,b);x.fillStyle='#1d1d1f';x.fillText(l.e,a,b)}
- x.textAlign='left';x.font=`600 21px ${F}`;x.fillStyle='#1d1d1f';
+ x.beginPath();p({type:'Sphere'});x.fillStyle='#c3cfbd';x.fill();x.beginPath();p(d3.geoGraticule10());x.strokeStyle='rgba(107,79,50,.25)';x.lineWidth=.5;x.stroke();
+ for(const f of o.feats){x.beginPath();p(f);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='rgba(90,62,35,.35)';x.lineWidth=.4;x.stroke()}
+ x.beginPath();p(o.mesh);x.strokeStyle='rgba(59,42,26,.8)';x.lineWidth=1;x.lineJoin='round';x.stroke();
+ for(const f of o.dots){const [a,b]=proj(d3.geoCentroid(f));x.beginPath();x.arc(a,b,2.4,0,7);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='#5a3e23';x.lineWidth=.6;x.stroke()}
+ if(o.hi){x.beginPath();p(o.hi);x.strokeStyle='#a3271b';x.lineWidth=2.4;x.stroke()}
+ x.textAlign='center';x.font=`400 15px ${FS}`;
+ for(const l of o.labels){const [a,b]=proj(l.c);x.strokeStyle='rgba(244,233,207,.9)';x.lineWidth=3.5;x.strokeText(l.e,a,b);x.fillStyle='#3b2a1a';x.fillText(l.e,a,b)}
+ x.textAlign='left';x.font=`400 23px ${FS}`;x.fillStyle='#3b2a1a';
  const mw=W-96,ws=o.line.split(' '),ls=[''];
  for(const w of ws){const t=(ls[ls.length-1]+' '+w).trim();if(x.measureText(t).width>mw&&ls[ls.length-1]){if(ls.length===2){ls[1]+='…';break}ls.push(w)}else ls[ls.length-1]=t}
  ls.forEach((l,i)=>x.fillText(l,48,H-(o.url?62:40)+(i-(ls.length-1))*28));
- if(o.url){x.fillStyle='#0071e3';x.font=`600 18px ${F}`;x.fillText(o.url,48,H-28)}
+ if(o.url){x.fillStyle='#8a3b12';x.font=`600 18px ${F}`;x.fillText(o.url,48,H-28)}
  return cv;
 }
 
@@ -163,7 +163,7 @@ function renderAuth(){
 // --- globe ---
 // Orthographic globe drawn in SVG. While it moves (drag, spin, fly) a simplified copy of the
 // borders is drawn, and the full detail comes back when it stops, so it stays smooth on phones.
-let proj,R0=240,rot=[-78,-18,0],topoLo,byLo={},moving=false,rafQ=false,spin=null,flyT=null,zoomB,lastT=null;
+let proj,R0=240,rot=[-55,-28,0],topoLo,byLo={},moving=false,rafQ=false,spin=null,flyT=null,zoomB,lastT=null;
 const GX={emb:null,embLo:null,ovA:null,ovALo:null,ovT:null,ovTLo:null,L:[]},GRAT=d3.geoGraticule10();
 const front=c=>d3.geoDistance(c,[-rot[0],-rot[1]])<Math.PI/2-.02;
 function globeInit(){
@@ -217,9 +217,9 @@ function flyTo(names){
 function globeBuild(on){
  const defs=svg.append('defs');
  const g1=defs.append('radialGradient').attr('id','gShade').attr('cx','38%').attr('cy','32%').attr('r','70%');
- g1.append('stop').attr('offset','0%').attr('stop-color','#fff').attr('stop-opacity',.28);
+ g1.append('stop').attr('offset','0%').attr('stop-color','#fff8e6').attr('stop-opacity',.1);
  g1.append('stop').attr('offset','60%').attr('stop-color','#fff').attr('stop-opacity',0);
- g1.append('stop').attr('offset','100%').attr('stop-color','#000').attr('stop-opacity',.16);
+ g1.append('stop').attr('offset','100%').attr('stop-color','#4a2e10').attr('stop-opacity',.38);
  gMap=svg.append('g');
  gMap.append('path').attr('class','sphere');
  gMap.append('path').attr('class','grat');
@@ -306,9 +306,9 @@ function render(){
  const opts=(list,v,ph)=>`<option value="">${ph}</option>`+list.map(e=>`<option ${e===v?'selected':''} value="${esc(e)}">${esc(e)}${em[e].length>1?` (${em[e].length})`:''}</option>`).join('');
  const same=MY&&pickA===MY.a&&pickT===MY.t;
  const url=location.origin+location.pathname;
- const tw=MY?`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I cast my secret vote in World Conquest, day ${G.day}${PROF&&PROF.streak>1?` (${PROF.streak}-day streak)`:''}${PROF&&PROF.homeland?`, fighting for ${PROF.homeland}`:''}. Who should invade whom on the 1999 map?`)}&url=${encodeURIComponent(url)}`:'';
+ const tw=MY?`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I cast my secret vote in World Conquest, day ${G.day}${PROF&&PROF.streak>1?` (${PROF.streak}-day streak)`:''}${PROF&&PROF.homeland?`, fighting for ${PROF.homeland}`:''}. Who should invade whom on the map of 1453?`)}&url=${encodeURIComponent(url)}`:'';
  if(pre()){
-  const tw=`https://twitter.com/intent/tweet?text=${encodeURIComponent(`World Conquest starts on 1 January 2027: every day the internet votes who invades whom on the 1999 world map, until one empire is left.${PROF&&PROF.homeland?` I'm fighting for ${PROF.homeland}.`:''} Pick your homeland:`)}&url=${encodeURIComponent(location.origin+location.pathname)}`;
+  const tw=`https://twitter.com/intent/tweet?text=${encodeURIComponent(`World Conquest starts on 1 January 2027: every day the internet votes who invades whom on the world map of 1453, until one empire is left.${PROF&&PROF.homeland?` I'm fighting for ${PROF.homeland}.`:''} Pick your homeland:`)}&url=${encodeURIComponent(location.origin+location.pathname)}`;
   P.innerHTML=`${youHTML()}<div class="launch"><small>The war begins</small><b>1 January 2027</b><p>The first vote opens at midnight, Turkey time. Pick your homeland now so you are ready for day one.</p><a class="share" href="${esc(tw)}" target="_blank" rel="noopener">Invite friends on X</a></div>`;
   return;
  }
@@ -345,11 +345,11 @@ function cardCanvas(){
  const em=empires(),ks=Object.keys(em),last=LOG[LOG.length-1];
  const L=Object.entries(em).filter(([,t])=>t.length>=3).map(([e,t])=>({e,c:d3.geoCentroid(byN[t.reduce((a,b)=>area[a]>area[b]?a:b)])}));
  return makeCard({feats,dots:feats.filter(f=>f.properties.s==='s'&&d3.geoArea(f)<2e-5),
-  fill:f=>f.properties.s==='s'?colOf(owner(f.properties.n)):'#dcdce1',
+  fill:f=>f.properties.s==='s'?colOf(owner(f.properties.n)):'#cdbf9c',
   mesh:topojson.mesh(topo,geoms,(a,b)=>a!==b&&owner(a.properties.n)!==owner(b.properties.n)),
   hi:last&&last.a&&!G.winner&&em[last.a]?topojson.merge(topo,terrs(last.a).map(n=>byN[n].g)):null,
   labels:L,left:ks.length,
-  sub:last?`The world after day ${last.day} · 1999 map`:'Day one · 1999 map',
+  sub:last?`The world after day ${last.day} · map of 1453`:'Day one · the world of 1453',
   line:G.winner?`${G.winner} conquered the world.`:last?eventText(last):'One vote a day: who should invade whom?',
   url:location.host+location.pathname.replace(/index\.html$/,'').replace(/\/$/,'')});
 }
@@ -384,9 +384,9 @@ document.addEventListener('change',e=>{
  paint();render();
 });
 
-// --- 1999 news ticker: one real event per country, rotating ---
+// --- 1453 chronicle ticker: one event per realm, rotating ---
 async function ticker(){
- let ev;try{ev=await (await fetch('events1999.json')).json()}catch(e){document.querySelector('.news').style.display='none';return}
+ let ev;try{ev=await (await fetch('events1453.json')).json()}catch(e){document.querySelector('.news').style.display='none';return}
  const keys=Object.keys(ev).sort(()=>Math.random()-.5),el=$('#newsTxt');let i=0;
  const show=()=>{const n=keys[i++%keys.length],o=owner(n);
   el.innerHTML=`<b>${esc(n)}</b> · ${esc(ev[n])}${o!==n?` <span style="color:var(--mute)">Now ruled by ${esc(o)}.</span>`:''}`};
@@ -394,7 +394,7 @@ async function ticker(){
 }
 
 async function boot(){
- const [r1,r2]=await Promise.all([fetch('world1999.json'),fetch('adj.json')]);
+ const [r1,r2]=await Promise.all([fetch('world1453.json'),fetch('adj.json')]);
  topo=await r1.json();const A=await r2.json();geoms=topo.objects.countries;
  feats=topojson.feature(topo,geoms).features;
  feats.forEach((f,i)=>{f.g=geoms.geometries[i];byN[f.properties.n]=f});
@@ -403,7 +403,7 @@ async function boot(){
  svg=d3.select('#map');
  const tip=$('#tip');
  const hover=(e,f)=>{const p=f.properties;tip.textContent='';const b=document.createElement('strong');b.textContent=p.n;tip.append(b);
-  if(p.s==='s'){const o=owner(p.n);tip.append(document.createElement('br'),o===p.n?'Independent':'Part of '+o)}else tip.append(document.createElement('br'),'Not in play');
+  if(p.s==='s'){const o=owner(p.n);tip.append(document.createElement('br'),o===p.n?'Independent':'Part of '+o)}else tip.append(document.createElement('br'),'Uncharted');
   const r=$('#mapwrap').getBoundingClientRect();tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+14,r.width-200)+'px';tip.style.top=(e.clientY-r.top+14)+'px'};
  const on=s=>s.on('mousemove',hover).on('mouseleave',()=>tip.style.display='none').on('click',(e,f)=>{if(f.properties.s==='s')clickTerr(f.properties.n)});
  globeBuild(on);

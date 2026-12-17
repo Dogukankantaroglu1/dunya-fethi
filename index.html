@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>World Conquest</title>
-<meta name="description" content="Every day everyone votes: who should invade whom today? The winner swallows its neighbor. On the 1999 world map, until one empire is left.">
+<meta name="description" content="Every day everyone votes: who should invade whom today? The winner swallows its neighbor. On the world map of 1453, until one empire is left.">
 <meta property="og:title" content="World Conquest">
 <meta property="og:description" content="One vote a day: who should invade whom? The winner swallows its neighbor. In the end, one empire remains.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f5f5f7,#000);--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#98989d);
@@ -125,6 +125,21 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 .hrow input{width:100%;accent-color:var(--blue)}.hrow b{font-size:14px;white-space:nowrap}
 #hLive{margin-top:8px}
 .launch{background:var(--ink);color:var(--bg);border-radius:20px;padding:20px;display:grid;gap:4px}.launch small{opacity:.7;font-size:13px}.launch b{font-size:34px;letter-spacing:-.02em;line-height:1.1}.launch p{margin:6px 0 0;font-size:15px;opacity:.85}.launch a.share{background:var(--bg);color:var(--ink)}
+
+/* parchment map (c. 1453) */
+#mapwrap{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 45%,#f6ecd3 0%,#ead9b2 60%,#d6bd8a 100%) !important}
+.sphere{fill:#c3cfbd}
+.grat{fill:none;stroke:#7a5a35;stroke-opacity:.28;stroke-width:.5px;stroke-dasharray:2 3}
+.t{stroke:#6b4f32;stroke-opacity:.38}
+.dot{stroke:#5a3e23}
+.emb{stroke:#3b2a1a;stroke-opacity:.8;stroke-width:1.1px}
+.lbl{font:400 13px 'IM Fell English',Georgia,serif;fill:#3b2a1a;stroke:#f3e7c9;stroke-opacity:.9;letter-spacing:.02em}
+.ov-a{stroke:#a3271b}
+.ov-t{stroke:#3b2a1a}
+header h1{font-family:'IM Fell English',Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:0}
+.news .yr{font-family:'IM Fell English',Georgia,serif;font-weight:400;font-size:15px;background:#7a4a24;color:#f6ecd3}
+#map .t.off{fill:#cdbf9c}
+#kTop{display:inline-block;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 </style>
 
 </head>
@@ -134,9 +149,9 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
  <div class="kpis"><div><b id="kDay">1</b><small>Day</small></div><div><b id="kLeft">190</b><small>Empires left</small></div><div><b id="kTop">–</b><small>Largest</small></div><div class="kc"><b id="kClose">–</b><small id="kCloseL">Voting closes in</small></div></div>
  <div class="auth" id="auth"></div>
 </header>
-<div class="news" aria-live="polite"><span class="yr">1999</span><span id="newsTxt"></span></div>
+<div class="news" aria-live="polite"><span class="yr">1453</span><span id="newsTxt"></span></div>
 <main>
- <div id="mapwrap"><svg id="map" role="img" aria-label="1999 world map colored by empire"></svg>
+ <div id="mapwrap"><svg id="map" role="img" aria-label="World map of 1453 colored by empire"></svg>
   <div id="toast" role="status" aria-live="polite"></div><div id="tip"></div>
   <div id="hint">Loading map…</div>
   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
@@ -156,7 +171,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
   <li>The winner swallows <b>all the territory</b> of the target empire, and the map takes on its color.</li>
   <li><b>Rebellion:</b> you also get a second daily vote. A swallowed country wins back its independence if at least 40% of the day's voters back it. At most one rebellion succeeds per day.</li>
   <li>Neighbors share a land border. Islands and countries with a single neighbor are linked by sea to the nearest countries.</li>
-  <li>The map is the world of 1999. Dependent territories (Greenland, Puerto Rico and others) and disputed areas are not in play and stay gray.</li>
+  <li>The map is the world around 1453, the year Constantinople fell. Kingdoms, empires, city-states and tribal peoples are all in play. Borders are approximate, as on any old map.</li>
   <li><b>Homeland:</b> pick one country once. If it gets swallowed you stay loyal to it, and it counts as a citizen of whichever empire rules it.</li>
   <li><b>Streak:</b> vote on consecutive days to grow your streak. Skip a day and it starts over.</li>
   <li><b>Prediction:</b> guess which empire will conquer today. Right guesses earn badges: Seer (1), Strategist (3), Oracle (7), Prophet (15).</li>

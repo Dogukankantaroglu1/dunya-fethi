@@ -280,6 +280,13 @@ function globeBuild(on){
    lastT=t;kNow=t.k;proj.rotate(rot).scale(R0*t.k);moving=true;redraw()})
   .on('end',()=>{moving=false;redraw()});
  svg.call(zoomB).on('dblclick.zoom',null);
+ // Taps are resolved here, not on each border path: while the globe moves the borders are drawn on a canvas,
+ // so a tap that lands mid-spin or with a little finger jitter still picks the country under it.
+ svg.on('click.pick',e=>{
+  const el=e.target,d=el&&el.__data__;let f=d&&d.properties&&(el.classList.contains('t')||el.classList.contains('dot'))?d:null;
+  if(!f){const ll=proj.invert(d3.pointer(e,svg.node()));
+   if(ll&&d3.geoDistance(ll,[-rot[0],-rot[1]])<Math.PI/2)f=feats.find(g=>g.properties.s==='s'&&d3.geoContains(g,ll))||null}
+  if(f&&f.properties.s==='s')clickTerr(f.properties.n);else stopSpin()});
  $('#zin').onclick=()=>svg.transition().duration(350).call(zoomB.scaleBy,1.6);
  $('#zout').onclick=()=>svg.transition().duration(350).call(zoomB.scaleBy,1/1.6);
  startSpin();
@@ -300,11 +307,15 @@ function paint(flash){
  const ks=Object.keys(em),top=ks.reduce((a,b)=>em[a].length>=em[b].length?a:b);
  $('#kDay').textContent=G.day;$('#kLeft').textContent=ks.length;
  $('#kTop').textContent=em[top].length>1?`${top} · ${em[top].length}`:'–';
- $('#hint').textContent=pre()&&VIEW==null?'The war begins on 1 January 2027. Pick your homeland.':VIEW!=null?(VIEW===0?'The world before the first conquest':`The world after day ${VIEW}`):pickA?(pickT?`${pickA} → ${pickT}`:`${pickA} selected. Now pick a highlighted neighbor.`):'Tap a country to choose the attacker.';
+ $('#hint').textContent=pre()&&VIEW==null&&!pickA?'The war begins on 1 January 2027. Tap a country to try it.':VIEW!=null?(VIEW===0?'The world before the first conquest':`The world after day ${VIEW}`):pickA?(pickT?`${pickA} → ${pickT}`:`${pickA} selected. Now pick a highlighted neighbor.`):'Tap a country to choose the attacker.';
 }
+let RUL={};fetch('rulers1453.json').then(r=>r.json()).then(j=>{RUL=j}).catch(()=>{});
+function showRuler(n){const el=document.getElementById('ruler');if(!el)return;const x=n&&RUL[n];if(!x){el.hidden=true;return}
+ el.textContent='';const b=document.createElement('b');b.textContent=n+' · 1453';const s=document.createElement('span');s.textContent=x[0];el.append(b,s);
+ if(x[1]){const m=document.createElement('small');m.textContent=x[1];el.append(m)}el.hidden=false}
 function clickTerr(n){
- stopSpin();
- if(G.winner||VIEW!=null||pre())return;
+ stopSpin();showRuler(n);
+ if(G.winner||VIEW!=null)return;
  const e=owner(n);
  if(pickA&&e!==pickA&&nbE(pickA).includes(e))pickT=e;
  else if(pickA===e)pickA=pickT=null;
@@ -350,7 +361,11 @@ function render(){
  const tw=MY?`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I cast my secret vote in World Conquest, day ${G.day}${PROF&&PROF.streak>1?` (${PROF.streak}-day streak)`:''}${PROF&&PROF.homeland?`, fighting for ${PROF.homeland}`:''}. Who should invade whom on the map of 1453?`)}&url=${encodeURIComponent(url)}`:'';
  if(pre()){
   const tw=`https://twitter.com/intent/tweet?text=${encodeURIComponent(`World Conquest starts on 1 January 2027: every day the internet votes who invades whom on the world map of 1453, until one empire is left.${PROF&&PROF.homeland?` I'm fighting for ${PROF.homeland}.`:''} Pick your homeland:`)}&url=${encodeURIComponent(location.origin+location.pathname)}`;
-  P.innerHTML=`${youHTML()}<div class="launch"><small>The war begins</small><b>1 January 2027</b><p>The first vote opens at midnight, Turkey time. Pick your homeland now so you are ready for day one.</p><a class="share" href="${esc(tw)}" target="_blank" rel="noopener">Invite friends on X</a></div>`;
+  P.innerHTML=`${youHTML()}<div class="launch"><small>The war begins</small><b>1 January 2027</b><p>The first vote opens at midnight, Turkey time. Pick your homeland now so you are ready for day one.</p><a class="share" href="${esc(tw)}" target="_blank" rel="noopener">Invite friends on X</a></div>
+  <h2>Try it on the map</h2><p class="note">Tap an attacker, then a highlighted neighbor. Votes count from 1 January.</p>
+  <div class="pick"><label>Attacker<select id="sA">${opts([...ks].sort((a,b)=>a.localeCompare(b,'en')),pickA,'Choose…')}</select></label><span class="arr">→</span>
+  <label>Target<select id="sT" ${pickA?'':'disabled'}>${opts(tg,pickT,pickA?'Choose a neighbor…':'Attacker first')}</select></label></div>
+  <button class="btn red wide" disabled>${pickA&&pickT?`${esc(pickA)} → ${esc(pickT)} · voting opens 1 January`:'Voting opens 1 January'}</button>`;
   return;
  }
  P.innerHTML=`${youHTML()}<h2>Who should invade whom today?</h2><p class="note">Day ${G.day}. Pick on the map or from the lists. You can change your vote until voting closes.</p>
@@ -446,7 +461,7 @@ async function boot(){
  const hover=(e,f)=>{const p=f.properties;tip.textContent='';const b=document.createElement('strong');b.textContent=p.n;tip.append(b);
   if(p.s==='s'){const o=owner(p.n);tip.append(document.createElement('br'),o===p.n?'Independent':'Part of '+o)}else tip.append(document.createElement('br'),'Uncharted');
   const r=$('#mapwrap').getBoundingClientRect();tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+14,r.width-200)+'px';tip.style.top=(e.clientY-r.top+14)+'px'};
- const on=s=>s.on('mousemove',hover).on('mouseleave',()=>tip.style.display='none').on('click',(e,f)=>{if(f.properties.s==='s')clickTerr(f.properties.n)});
+ const on=s=>s.on('mousemove',hover).on('mouseleave',()=>tip.style.display='none');
  globeBuild(on);
 
  replayColors();paint();render();ticker();

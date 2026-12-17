@@ -143,6 +143,10 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 header h1{font-family:'IM Fell English',Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:0}
 .news .yr{font-family:'IM Fell English',Georgia,serif;font-weight:400;font-size:15px;background:#7a4a24;color:#f6ecd3}
 #kTop{display:inline-block;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+#ruler{position:absolute;left:14px;top:14px;z-index:2;max-width:250px;padding:9px 13px 10px;border-radius:12px;background:rgba(20,15,10,.82);color:#f4e7c5;border:1px solid rgba(255,233,184,.22);box-shadow:0 6px 18px rgba(0,0,0,.35);font:13px/1.35 'IM Fell English',Georgia,serif;pointer-events:none}
+#ruler b{display:block;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#ffcf5a;margin-bottom:2px}
+#ruler span{display:block;font-size:15px}
+#ruler small{display:block;font-size:12px;opacity:.72;margin-top:1px}
 .gcv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
 </style>
 
@@ -157,6 +161,7 @@ header h1{font-family:'IM Fell English',Georgia,'Times New Roman',serif;font-wei
 <main>
  <div id="mapwrap"><svg id="map" role="img" aria-label="World map of 1453 colored by empire"></svg>
   <div id="toast" role="status" aria-live="polite"></div><div id="tip"></div>
+  <div id="ruler" hidden></div>
   <div id="hint">Loading map…</div>
   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
  </div>

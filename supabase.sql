@@ -2302,3 +2302,10 @@ insert into public.adj(a, b) values
 ('Đại Việt','Ming China');
 update public.game set day = 1, winner = null, started_at = now(), closes_at = public.next_close(greatest(now(), starts_at)) where id = 1;
 select public.refresh_pulse();
+-- Clear every player choice made before launch: homelands, votes, rebellions and predictions.
+-- The map (owners, adj) and the game clock are left as they are.
+delete from public.votes;
+delete from public.rebels;
+delete from public.predictions;
+delete from public.profiles;
+select public.refresh_pulse();

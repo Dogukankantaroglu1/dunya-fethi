@@ -70,6 +70,7 @@ aside{background:var(--card);border-radius:24px;box-shadow:var(--sh);display:fle
 .btn:disabled{opacity:.4;cursor:default}
 .btn.wide{width:100%}
 .btn.sm{min-height:34px;padding:0 14px;font-size:14px}
+.god{margin-top:22px;border-top:1px dashed rgba(127,127,127,.35)}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .mine{background:color-mix(in srgb,var(--blue) 10%,transparent);border-radius:14px;padding:12px 14px;font-size:15px;margin:12px 0}
 .cand-l{display:grid;gap:2px}
@@ -138,6 +139,10 @@ img.card{width:100%;border-radius:14px;box-shadow:var(--sh);display:block;margin
 header h1{font-family:'IM Fell English',Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:0}
 .news .yr{font-family:'IM Fell English',Georgia,serif;font-weight:400;font-size:15px;background:#7a4a24;color:#f6ecd3}
 #kTop{display:inline-block;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+#ruler{position:absolute;left:14px;top:14px;z-index:2;max-width:250px;padding:9px 13px 10px;border-radius:12px;background:rgba(20,15,10,.82);color:#f4e7c5;border:1px solid rgba(255,233,184,.22);box-shadow:0 6px 18px rgba(0,0,0,.35);font:13px/1.35 'IM Fell English',Georgia,serif;pointer-events:none}
+#ruler b{display:block;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#ffcf5a;margin-bottom:2px}
+#ruler span{display:block;font-size:15px}
+#ruler small{display:block;font-size:12px;opacity:.72;margin-top:1px}
 .gcv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
 </style>
 </head>
@@ -150,6 +155,7 @@ header h1{font-family:'IM Fell English',Georgia,'Times New Roman',serif;font-wei
 <main>
  <div id="mapwrap"><svg id="map" role="img" aria-label="World map of 1453 colored by empire"></svg>
   <div id="toast" role="status" aria-live="polite"></div><div id="tip"></div>
+  <div id="ruler" hidden></div>
   <div id="hint">Loading map…</div>
   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
  </div>
@@ -271,16 +277,19 @@ function tally(){
  return l.sort((x,y)=>y.v-x.v);
 }
 
+function snap(){const u=S.undo||[];const c={...S};delete c.undo;u.push(JSON.stringify(c));while(u.length>15)u.shift();S.undo=u}
 function endDay(quiet){
  const em=empires();if(Object.keys(em).length<2)return;
+ snap();
  const l=tally(),tot=l.reduce((s,c)=>s+c.v,0);
  const top=l.filter(c=>c.v===l[0].v);const r=rng(hash(S.seed+'|end|'+S.day));
- const w=top[Math.floor(r()*top.length)];
+ const F=S.force&&em[S.force.a]&&em[S.force.t]&&S.force.a!==S.force.t?S.force:null;S.force=null;
+ const w=F?{a:F.a,t:F.t,v:(l.find(c=>c.a===F.a&&c.t===F.t)||{v:0}).v}:top[Math.floor(r()*top.length)];
  const lost=em[w.t];
  for(const n of lost)S.own[n]=w.a;
  delete S.col[w.t];fixColors(w.a);
- const ent={d:S.day,a:w.a,t:w.t,v:w.v,tot,n:lost.length,tie:top.length>1,me:!!(S.my&&S.my.a===w.a&&S.my.t===w.t)};
- if(Object.keys(empires()).length>1){const R=rtally(),x=R.l[0];
+ const ent={d:S.day,a:w.a,t:w.t,v:w.v,tot,n:lost.length,tie:!F&&top.length>1,god:!!F,me:!!(S.my&&S.my.a===w.a&&S.my.t===w.t)};
+ if(Object.keys(empires()).length>1){const R=rtally(),fr=S.forceR&&owner(S.forceR)!==S.forceR?S.forceR:null,x=fr?{t:fr,v:Math.max(R.need,(R.l.find(c=>c.t===fr)||{v:0}).v)}:R.l[0];S.forceR=null;
   if(x&&x.v>=R.need){ent.r=x.t;ent.rfrom=owner(x.t);ent.rv=x.v;S.own[x.t]=x.t;const used=new Set(nbE(x.t).map(e=>S.col[e]));let c=hash(x.t)%PAL.length;for(let k=0;k<PAL.length&&used.has(c);k++)c=(c+1)%PAL.length;S.col[x.t]=c;lost.push(x.t)}}
  S.log.unshift(ent);
  if(S.my)(S.vdays=S.vdays||[]).push(S.day);
@@ -414,6 +423,13 @@ function globeBuild(on){
    lastT=t;kNow=t.k;proj.rotate(rot).scale(R0*t.k);moving=true;redraw()})
   .on('end',()=>{moving=false;redraw()});
  svg.call(zoomB).on('dblclick.zoom',null);
+ // Taps are resolved here, not on each border path: while the globe moves the borders are drawn on a canvas,
+ // so a tap that lands mid-spin or with a little finger jitter still picks the country under it.
+ svg.on('click.pick',e=>{
+  const el=e.target,d=el&&el.__data__;let f=d&&d.properties&&(el.classList.contains('t')||el.classList.contains('dot'))?d:null;
+  if(!f){const ll=proj.invert(d3.pointer(e,svg.node()));
+   if(ll&&d3.geoDistance(ll,[-rot[0],-rot[1]])<Math.PI/2)f=feats.find(g=>g.properties.s==='s'&&d3.geoContains(g,ll))||null}
+  if(f&&f.properties.s==='s')clickTerr(f.properties.n);else stopSpin()});
  $('#zin').onclick=()=>svg.transition().duration(350).call(zoomB.scaleBy,1.6);
  $('#zout').onclick=()=>svg.transition().duration(350).call(zoomB.scaleBy,1/1.6);
  startSpin();
@@ -440,8 +456,12 @@ function kpis(){
  $('#kTop').textContent=em[top].length>1?`${top} · ${em[top].length}`:'–';
  $('#hint').textContent=VIEW!=null?(VIEW===0?'The world before the first conquest':`The world after day ${VIEW}`):S.pickA?(S.pickT?`${S.pickA} → ${S.pickT}. Confirm your vote in the panel.`:`${S.pickA} selected. Now pick a highlighted neighbor as the target.`):'Tap a country on the map to choose the attacker.';
 }
+let RUL={};fetch('rulers1453.json').then(r=>r.json()).then(j=>{RUL=j}).catch(()=>{});
+function showRuler(n){const el=document.getElementById('ruler');if(!el)return;const x=n&&RUL[n];if(!x){el.hidden=true;return}
+ el.textContent='';const b=document.createElement('b');b.textContent=n+' · 1453';const s=document.createElement('span');s.textContent=x[0];el.append(b,s);
+ if(x[1]){const m=document.createElement('small');m.textContent=x[1];el.append(m)}el.hidden=false}
 function clickTerr(n){
- stopSpin();
+ stopSpin();showRuler(n);
  if(timer||VIEW!=null||Object.keys(empires()).length<2)return;
  const e=owner(n);
  if(S.pickA&&e!==S.pickA&&nbE(S.pickA).includes(e))S.pickT=e;
@@ -464,7 +484,7 @@ function render(){
   return;
  }
  if(S.tab==='log'){
-  P.innerHTML=`<h2>Chronicle</h2>`+(S.log.length?`<div class="hist"><p class="note">Drag to rewind the map to any day.</p><div class="hrow"><button class="btn sm" id="hPlay">Play</button><input type="range" id="hDay" min="0" max="${S.log.length}" value="${VIEW??S.log.length}" aria-label="Day"><b id="hLbl">${VIEW==null?'Today':VIEW===0?'Before day 1':'After day '+VIEW}</b></div><button class="btn sm" id="hLive" ${VIEW==null?'hidden':''}>Back to today</button></div>`:'')+(S.log.length?`<div class="log">${S.log.map(g=>`<p><b>Day ${g.d}:</b> ${esc(g.a)} swallowed ${esc(g.t)}${g.n>1?` (${g.n} countries)`:''}.<small>${fmt(g.v)} of ${fmt(g.tot)} votes${g.tot?` · ${Math.round(g.v/g.tot*100)}%`:''}${g.tie?' · tie, decided by lot':''}${g.me?' · your vote won':''}</small>${g.r?`<span class="reb">Rebellion: ${esc(g.r)} broke free from ${esc(g.rfrom)} (${fmt(g.rv)} votes).</span>`:''}</p>`).join('')}</div>`:'<p class="note">No conquests yet. Close the first vote to begin.</p>');
+  P.innerHTML=`<h2>Chronicle</h2>`+(S.log.length?`<div class="hist"><p class="note">Drag to rewind the map to any day.</p><div class="hrow"><button class="btn sm" id="hPlay">Play</button><input type="range" id="hDay" min="0" max="${S.log.length}" value="${VIEW??S.log.length}" aria-label="Day"><b id="hLbl">${VIEW==null?'Today':VIEW===0?'Before day 1':'After day '+VIEW}</b></div><button class="btn sm" id="hLive" ${VIEW==null?'hidden':''}>Back to today</button></div>`:'')+(S.log.length?`<div class="log">${S.log.map(g=>`<p><b>Day ${g.d}:</b> ${esc(g.a)} swallowed ${esc(g.t)}${g.n>1?` (${g.n} countries)`:''}.<small>${fmt(g.v)} of ${fmt(g.tot)} votes${g.tot?` · ${Math.round(g.v/g.tot*100)}%`:''}${g.tie?' · tie, decided by lot':''}${g.god?' · god mode':''}${g.me?' · your vote won':''}</small>${g.r?`<span class="reb">Rebellion: ${esc(g.r)} broke free from ${esc(g.rfrom)} (${fmt(g.rv)} votes).</span>`:''}</p>`).join('')}</div>`:'<p class="note">No conquests yet. Close the first vote to begin.</p>');
   return;
  }
  if(ks.length===1){
@@ -485,7 +505,8 @@ function render(){
  <h3>Demo controls</h3>
  <p class="note">In the real game voting closes by itself at a fixed time each day. Here you can end the day yourself.</p>
  <label class="set">Simulated players (per day)<select id="bots">${[0,60,1000,10000].map(b=>`<option ${b===S.bots?'selected':''} value="${b}">${fmt(b)}</option>`).join('')}</select></label>
- <div class="row"><button class="btn red" id="end">Close voting</button><button class="btn" id="auto">${timer?'Stop':'Fast-forward'}</button><button class="btn" id="reset">New game</button></div>`;
+ <div class="row"><button class="btn red" id="end">Close voting</button><button class="btn" id="auto">${timer?'Stop':'Fast-forward'}</button><button class="btn" id="reset">New game</button></div>
+ ${godHTML(ks)}`;
 }
 
 const BADGES=[[15,'Prophet'],[7,'Oracle'],[3,'Strategist'],[1,'Seer']];
@@ -549,6 +570,8 @@ document.addEventListener('click',e=>{
  if(b.id==='copyCard'){window._cv.toBlob(bl=>{try{navigator.clipboard.write([new ClipboardItem({'image/png':bl})]).then(()=>toast('Image copied',1600),()=>toast('Could not copy. Right-click the image to save it',2400))}catch(err){toast('Could not copy. Right-click the image to save it',2400)}});return}
  if(b.dataset.a){S.my={a:b.dataset.a,t:b.dataset.t};S.pickA=b.dataset.a;S.pickT=b.dataset.t;save();paint();render();toast('Vote saved',1400);return}
  if(b.id==='vote'&&S.pickA&&S.pickT){S.my={a:S.pickA,t:S.pickT};save();render();toast('Vote saved',1400);return}
+ if(VIEW!=null&&b.id.startsWith('g')){stopPlay();viewDay(null)}
+ if(b.id&&godClick(b.id))return;
  if(b.id==='end'){endDay(false);return}
  if(b.id==='auto'){if(timer){clearInterval(timer);timer=null}else timer=setInterval(()=>endDay(true),350);render();return}
  if(b.id==='reset'){
@@ -563,9 +586,36 @@ document.addEventListener('change',e=>{
  else if(e.target.id==='sP'){S.myP=e.target.value||null;if(S.myP)toast('Prediction locked in',1400)}
  else if(e.target.id==='sR'){S.myR=e.target.value||null;if(S.myR)toast('Rebellion vote saved',1400)}
  else if(e.target.id==='bots'){S.bots=+e.target.value;genCand()}
+ else if(e.target.id==='gR'){S.forceR=e.target.value||null;if(S.forceR)toast('Those rebels will win at the next close',1600)}
  else return;
  save();paint();render();
 });
+
+// --- god mode: sandbox tools for trying every feature; only this browser's save changes ---
+function godHTML(ks){
+ const all=[...ks].sort((a,b)=>a.localeCompare(b,'en')),o=(l,ph)=>`<option value="">${ph}</option>`+l.map(e=>`<option value="${esc(e)}">${esc(e)}</option>`).join('');
+ const occ=play.filter(n=>owner(n)!==n).sort((a,b)=>a.localeCompare(b,'en'));
+ return `<div class="god"><h3>God mode</h3><p class="note">Sandbox tools. They only change this browser's game, never the real one.</p>
+ <div class="pick"><label>Conqueror<select id="gA">${o(all,'Any empire…')}</select></label><span class="arr">→</span><label>Victim<select id="gT">${o(all,'Any empire…')}</select></label></div>
+ <div class="row"><button class="btn red" id="gConq">Conquer now</button><button class="btn" id="gWin">Make the conqueror win the world</button></div>
+ <div class="row"><button class="btn" id="gRig" ${S.pickA&&S.pickT?'':'disabled'}>Give my pick +1,000 votes</button></div>
+ <label class="set">Force a rebellion at the next close<select id="gR">${o(occ,occ.length?'Choose a swallowed country…':'No swallowed countries yet')}</select></label>
+ ${S.forceR?`<p class="note">Rebels of <b>${esc(S.forceR)}</b> will win at the next close.</p>`:''}
+ <div class="row"><button class="btn" id="gD1">+1 day</button><button class="btn" id="gD7">+7 days</button><button class="btn" id="gD30">+30 days</button><button class="btn" id="gUndo" ${S.undo&&S.undo.length?'':'disabled'}>Undo last day</button></div>
+ <div class="row"><button class="btn" id="gHome" ${S.home?'':'disabled'}>Clear my homeland</button><button class="btn" id="gBadge">+3 correct predictions</button></div></div>`;
+}
+function godSkip(n){if(timer){clearInterval(timer);timer=null}for(let i=0;i<n&&Object.keys(empires()).length>1;i++)endDay(true);toast(`Skipped to day ${S.day}`,1600)}
+function godClick(id){
+ if(id==='gConq'){const a=$('#gA').value,t=$('#gT').value;if(!a||!t||a===t){toast('Pick two different empires',1600);return true}S.force={a,t};endDay(false);return true}
+ if(id==='gWin'){const a=$('#gA').value;if(!a){toast('Pick the conqueror first',1600);return true}if(timer){clearInterval(timer);timer=null}
+  let k=0;while(Object.keys(empires()).length>1&&k++<400){const t=Object.keys(empires()).find(e=>e!==a);if(!t||!empires()[a])break;S.force={a,t};endDay(true)}return true}
+ if(id==='gRig'){if(!S.pickA||!S.pickT)return true;let f=S.cand.find(c=>c.a===S.pickA&&c.t===S.pickT);if(!f){f={a:S.pickA,t:S.pickT,v:0};S.cand.push(f)}f.v+=1000;save();render();toast(`${S.pickA} → ${S.pickT} got 1,000 extra votes`,1800);return true}
+ if(id==='gD1'){godSkip(1);return true}if(id==='gD7'){godSkip(7);return true}if(id==='gD30'){godSkip(30);return true}
+ if(id==='gUndo'){const u=S.undo||[];if(!u.length)return true;if(timer){clearInterval(timer);timer=null}const prev=JSON.parse(u.pop());prev.undo=u;S=prev;save();paint();render();toast(`Back to day ${S.day}`,1600);return true}
+ if(id==='gHome'){S.home=null;save();render();return true}
+ if(id==='gBadge'){(S.preds=S.preds||[]);for(let i=0;i<3;i++)S.preds.push({d:0,emp:'',ok:true});save();render();toast('Predictions added',1400);return true}
+ return false;
+}
 
 // --- 1453 chronicle ticker: one event per realm, rotating ---
 async function ticker(){
@@ -588,7 +638,7 @@ async function boot(){
  const hover=(e,f)=>{const p=f.properties;tip.textContent='';const b=document.createElement('strong');b.textContent=p.n;tip.append(b);
   if(p.s==='s'){const o=owner(p.n);tip.append(document.createElement('br'),o===p.n?'Independent':'Part of '+o)}else tip.append(document.createElement('br'),'Uncharted');
   const r=$('#mapwrap').getBoundingClientRect();tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+14,r.width-200)+'px';tip.style.top=(e.clientY-r.top+14)+'px'};
- const on=s=>s.on('mousemove',hover).on('mouseleave',()=>tip.style.display='none').on('click',(e,f)=>{if(f.properties.s==='s')clickTerr(f.properties.n)});
+ const on=s=>s.on('mousemove',hover).on('mouseleave',()=>tip.style.display='none');
  globeBuild(on);
 
  S=load();

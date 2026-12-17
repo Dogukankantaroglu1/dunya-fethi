@@ -1,13 +1,12 @@
 name: Publish map state
 
-# After each daily close (18:00 UTC) the map is written to data/state.json, which GitHub Pages
-# serves for free. Scheduled runs can start late, so there are a few tries; the site falls back
-# to the database until the file is current.
+# After each hourly close the map is written to data/state.json, which GitHub Pages serves for free.
+# Scheduled runs can start late, so there are two tries an hour; the site falls back to the
+# database until the file is current.
 on:
   schedule:
-    - cron: '3 18 * * *'
-    - cron: '20 18 * * *'
-    - cron: '45 18 * * *'
+    - cron: '3 * * * *'
+    - cron: '25 * * * *'
   workflow_dispatch:
 
 concurrency: state
@@ -29,5 +28,5 @@ jobs:
           git add data/state.json
           if git diff --cached --quiet; then echo "No change."; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "Map state after the daily close"
+            commit -m "Map state after the hourly close"
           git push

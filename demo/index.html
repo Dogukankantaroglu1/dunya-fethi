@@ -300,7 +300,11 @@ function globeInit(){
  const p=topojson.presimplify(JSON.parse(JSON.stringify(topo)));
  topoLo=topojson.simplify(p,topojson.quantile(p,.15));
  const gl=topoLo.objects.countries.geometries,lo=topojson.feature(topoLo,topoLo.objects.countries).features;
- feats.forEach((f,i)=>{f.lo=lo[i];byLo[f.properties.n]=gl[i];f.c=d3.geoCentroid(f)});
+ // Simplifying can turn a small ring inside out, which would paint the whole globe: drop such rings.
+ const fixLo=(g,full)=>{if(!g.geometry)return full;const P=g.geometry.type==='Polygon'?[g.geometry.coordinates]:g.geometry.type==='MultiPolygon'?g.geometry.coordinates:null;
+  if(!P)return g;const ok=P.filter(c=>d3.geoArea({type:'Polygon',coordinates:c})<2*Math.PI);
+  return ok.length?{type:'Feature',properties:g.properties,geometry:{type:'MultiPolygon',coordinates:ok}}:full};
+ feats.forEach((f,i)=>{f.lo=fixLo(lo[i],f);byLo[f.properties.n]=gl[i];f.c=d3.geoCentroid(f)});
  proj=d3.geoOrthographic().rotate(rot).clipAngle(90).precision(.7);
  path=d3.geoPath(proj);
  const size=()=>{const r=$('#mapwrap').getBoundingClientRect(),W=Math.max(200,r.width),H=Math.max(200,r.height);

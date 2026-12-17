@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en-US');
-const PAL=['#d69a5c','#9fb06a','#c47b62','#7ea08f','#d9b35f','#a98aac','#6f97a5','#bf9274','#aaa553','#dba383'];
+const PAL=['#a8322b','#2e5c9a','#3d7d3a','#c8962a','#6e3b8f','#c0612a','#2b7f7c','#8a2c52','#5c7a28','#9b4a2c','#3c4c99','#a07a28'];
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 const CLOSE_UTC_HOUR=18; // 21:00 Turkey time (UTC+3)
 // "Map of the day" share image (1200x675, X/Twitter size)
@@ -17,13 +17,13 @@ function makeCard(o){
  x.textAlign='right';x.fillStyle='#3b2a1a';x.font=`400 50px ${FS}`;x.fillText(String(o.left),W-48,86);
  x.fillStyle='#6b5538';x.font=`italic 400 19px ${FS}`;x.fillText('empires left',W-48,114);x.textAlign='left';
  const proj=d3.geoNaturalEarth1().fitExtent([[40,148],[W-40,H-(o.url?118:92)]],{type:'Sphere'});const p=d3.geoPath(proj,x);
- x.beginPath();p({type:'Sphere'});x.fillStyle='#c3cfbd';x.fill();x.beginPath();p(d3.geoGraticule10());x.strokeStyle='rgba(107,79,50,.25)';x.lineWidth=.5;x.stroke();
- for(const f of o.feats){x.beginPath();p(f);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='rgba(90,62,35,.35)';x.lineWidth=.4;x.stroke()}
- x.beginPath();p(o.mesh);x.strokeStyle='rgba(59,42,26,.8)';x.lineWidth=1;x.lineJoin='round';x.stroke();
- for(const f of o.dots){const [a,b]=proj(d3.geoCentroid(f));x.beginPath();x.arc(a,b,2.4,0,7);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='#5a3e23';x.lineWidth=.6;x.stroke()}
- if(o.hi){x.beginPath();p(o.hi);x.strokeStyle='#a3271b';x.lineWidth=2.4;x.stroke()}
+ x.beginPath();p({type:'Sphere'});x.fillStyle='#1d3d52';x.fill();x.beginPath();p(d3.geoGraticule10());x.strokeStyle='rgba(169,207,219,.14)';x.lineWidth=.5;x.stroke();
+ for(const f of o.feats){x.beginPath();p(f);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='rgba(18,12,7,.5)';x.lineWidth=.4;x.stroke()}
+ x.beginPath();p(o.mesh);x.strokeStyle='rgba(18,12,7,.92)';x.lineWidth=1.4;x.lineJoin='round';x.stroke();
+ for(const f of o.dots){const [a,b]=proj(d3.geoCentroid(f));x.beginPath();x.arc(a,b,2.4,0,7);x.fillStyle=o.fill(f);x.fill();x.strokeStyle='#120c07';x.lineWidth=.6;x.stroke()}
+ if(o.hi){x.beginPath();p(o.hi);x.strokeStyle='#ffcf5a';x.lineWidth=2.6;x.stroke()}
  x.textAlign='center';x.font=`400 15px ${FS}`;
- for(const l of o.labels){const [a,b]=proj(l.c);x.strokeStyle='rgba(244,233,207,.9)';x.lineWidth=3.5;x.strokeText(l.e,a,b);x.fillStyle='#3b2a1a';x.fillText(l.e,a,b)}
+ for(const l of o.labels){const [a,b]=proj(l.c),t=l.e.toUpperCase();x.strokeStyle='rgba(26,18,11,.9)';x.lineWidth=3.5;x.strokeText(t,a,b);x.fillStyle='#f4e7c5';x.fillText(t,a,b)}
  x.textAlign='left';x.font=`400 23px ${FS}`;x.fillStyle='#3b2a1a';
  const mw=W-96,ws=o.line.split(' '),ls=[''];
  for(const w of ws){const t=(ls[ls.length-1]+' '+w).trim();if(x.measureText(t).width>mw&&ls[ls.length-1]){if(ls.length===2){ls[1]+='…';break}ls.push(w)}else ls[ls.length-1]=t}
@@ -165,6 +165,7 @@ function renderAuth(){
 // full-detail map is painted on a canvas, which phones draw much faster, and the SVG waits hidden.
 let proj,cpath,cv,ctx,R0=240,Wv=960,Hv=500,DPR=1,rot=[-55,-28,0],moving=false,rafQ=false,spin=null,flyT=null,zoomB,lastT=null;
 const GX={emb:null,all:null,ovA:null,ovT:null,L:[]},GRAT=d3.geoGraticule10();
+const GRAIN="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E";let grainPat=null;{const im=new Image();im.onload=()=>{grainPat=im};im.src=GRAIN}
 const front=c=>d3.geoDistance(c,[-rot[0],-rot[1]])<Math.PI/2-.02;
 // Drop degenerate rings (repeated points, spikes, zero area). They make d3's globe clipping
 // paint the whole sphere at some angles.
@@ -194,29 +195,31 @@ function globeInit(){
 function drawCanvas(){
  const c=ctx,S={type:'Sphere'},[cx,cy]=proj.translate(),R=proj.scale();
  c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,Wv,Hv);
- c.beginPath();cpath(S);c.fillStyle='#c3cfbd';c.fill();
- c.beginPath();cpath(GRAT);c.setLineDash([2,3]);c.strokeStyle='rgba(122,90,53,.28)';c.lineWidth=.5;c.stroke();c.setLineDash([]);
+ c.beginPath();cpath(S);c.strokeStyle='rgba(127,176,196,.18)';c.lineWidth=7;c.stroke();
+ {const sg=c.createRadialGradient(cx-.16*R,cy-.24*R,0,cx-.16*R,cy-.24*R,1.36*R);sg.addColorStop(0,'#2f5d6e');sg.addColorStop(1,'#10263a');c.fillStyle=sg;c.fill()}
+ c.beginPath();cpath(GRAT);c.strokeStyle='rgba(169,207,219,.12)';c.lineWidth=.5;c.stroke();
  const picking=$('#map').classList.contains('picking');
- c.lineJoin='round';c.strokeStyle='rgba(80,56,32,.55)';c.lineWidth=.6;
- gMap.selectAll('.t').each(function(f){if(!f.lo)return;c.beginPath();cpath(f.lo);c.globalAlpha=picking&&!this.classList.contains('cand')?.42:1;c.fillStyle=this.getAttribute('fill')||'#cdbf9c';c.fill();c.stroke()});
+ c.lineJoin='round';c.strokeStyle='rgba(18,12,7,.75)';c.lineWidth=.9;
+ gMap.selectAll('.t').each(function(f){if(!f.lo)return;c.beginPath();cpath(f.lo);c.globalAlpha=picking&&!this.classList.contains('cand')?.42:1;{const fl=this.getAttribute('fill');c.fillStyle=!fl||fl.startsWith('var(')?'#3d372d':fl}c.fill();c.stroke()});
  c.globalAlpha=1;
- if(GX.ovT){c.beginPath();cpath(GX.ovT);c.setLineDash([4,3]);c.strokeStyle='#3b2a1a';c.lineWidth=2;c.stroke();c.setLineDash([])}
- if(GX.ovA){c.beginPath();cpath(GX.ovA);c.strokeStyle='#a3271b';c.lineWidth=2.5;c.stroke()}
+ if(GX.ovT){c.beginPath();cpath(GX.ovT);c.setLineDash([4,3]);c.strokeStyle='#f4e7c5';c.lineWidth=2;c.stroke();c.setLineDash([])}
+ if(GX.ovA){c.beginPath();cpath(GX.ovA);c.strokeStyle='#ffcf5a';c.lineWidth=2.6;c.stroke()}
+ if(grainPat){c.save();c.beginPath();cpath(S);c.globalAlpha=.28;c.globalCompositeOperation='multiply';c.fillStyle=c.createPattern(grainPat,'repeat');c.fill();c.restore()}
  const g=c.createRadialGradient(cx-.24*R,cy-.36*R,0,cx-.24*R,cy-.36*R,1.4*R*1.05);
- g.addColorStop(0,'rgba(255,248,230,.1)');g.addColorStop(.6,'rgba(255,248,230,0)');g.addColorStop(1,'rgba(74,46,16,.38)');
+ g.addColorStop(0,'rgba(255,240,210,.16)');g.addColorStop(.55,'rgba(255,240,210,0)');g.addColorStop(1,'rgba(0,0,0,.5)');
  c.beginPath();cpath(S);c.fillStyle=g;c.fill();
- c.font="400 13px 'IM Fell English',Georgia,serif";c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(243,231,201,.9)';c.fillStyle='#3b2a1a';
- for(const l of GX.L)if(front(l.c)){const [x,y]=proj(l.c);c.strokeText(l.e,x,y);c.fillText(l.e,x,y)}
+ c.font="600 11px 'IM Fell English',Georgia,serif";c.textAlign='center';c.lineWidth=3;c.strokeStyle='rgba(26,18,11,.9)';c.fillStyle='#f4e7c5';if('letterSpacing' in c)c.letterSpacing='1px';
+ for(const l of GX.L)if(front(l.c)){const [x,y]=proj(l.c),t=l.e.toUpperCase();c.strokeText(t,x,y);c.fillText(t,x,y)}if('letterSpacing' in c)c.letterSpacing='0px';
 }
 function draw(){
  rafQ=false;
  if(moving){gMap.attr('visibility','hidden');cv.style.visibility='visible';drawCanvas();return}
  cv.style.visibility='hidden';gMap.attr('visibility',null);
  const d=g=>g?path(g):null;
- gMap.selectAll('.sphere,.shade').attr('d',path({type:'Sphere'}));
+ gMap.selectAll('.sphere,.shade,.halo,.grain').attr('d',path({type:'Sphere'}));
  gMap.select('.grat').attr('d',path(GRAT));
  gMap.selectAll('.t').attr('d',f=>path(f));
- gMap.select('.emb').attr('d',d(GX.emb));
+ gMap.selectAll('.emb,.emb2').attr('d',d(GX.emb));
  gMap.select('.ov-a').attr('d',d(GX.ovA));
  gMap.select('.ov-t').attr('d',d(GX.ovT));
  dots.attr('display',f=>front(f.c)?null:'none').attr('cx',f=>proj(f.c)[0]).attr('cy',f=>proj(f.c)[1]);
@@ -228,7 +231,7 @@ function globeGeo(a,t,L){
  GX.emb=topojson.mesh(topo,geoms,(x,y)=>x!==y&&owner(x.properties.n)!==owner(y.properties.n));
  const ov=e=>e?topojson.merge(topo,terrs(e).map(n=>byN[n].g)):null;
  GX.ovA=ov(a);GX.ovT=ov(t);GX.L=L;
- gMap.select('.lbls').selectAll('text').data(L,x=>x.e).join('text').attr('class','lbl').text(x=>x.e);
+ gMap.select('.lbls').selectAll('text').data(L,x=>x.e).join('text').attr('class','lbl').text(x=>x.e.toUpperCase());
  draw();
 }
 function stopSpin(){if(spin){spin.stop();spin=null;moving=false;redraw()}}
@@ -249,19 +252,24 @@ function flyTo(names){
 }
 function globeBuild(on){
  const defs=svg.append('defs');
+ const gs=defs.append('radialGradient').attr('id','gSea').attr('cx','42%').attr('cy','38%').attr('r','68%');
+ gs.append('stop').attr('offset','0%').attr('stop-color','#2f5d6e');gs.append('stop').attr('offset','100%').attr('stop-color','#10263a');
+ defs.append('pattern').attr('id','gGrain').attr('patternUnits','userSpaceOnUse').attr('width',256).attr('height',256).append('image').attr('href',GRAIN).attr('width',256).attr('height',256);
  const g1=defs.append('radialGradient').attr('id','gShade').attr('cx','38%').attr('cy','32%').attr('r','70%');
- g1.append('stop').attr('offset','0%').attr('stop-color','#fff8e6').attr('stop-opacity',.1);
- g1.append('stop').attr('offset','60%').attr('stop-color','#fff').attr('stop-opacity',0);
- g1.append('stop').attr('offset','100%').attr('stop-color','#4a2e10').attr('stop-opacity',.38);
+ g1.append('stop').attr('offset','0%').attr('stop-color','#fff0d2').attr('stop-opacity',.16);
+ g1.append('stop').attr('offset','55%').attr('stop-color','#fff').attr('stop-opacity',0);
+ g1.append('stop').attr('offset','100%').attr('stop-color','#000').attr('stop-opacity',.5);
  gMap=svg.append('g');
+ gMap.append('path').attr('class','halo');
  gMap.append('path').attr('class','sphere');
  gMap.append('path').attr('class','grat');
  on(gMap.selectAll('.t').data(feats).join('path').attr('class',f=>'t'+(f.properties.s==='s'?'':' off')));
- gMap.append('path').attr('class','emb');
+ gMap.append('path').attr('class','emb');gMap.append('path').attr('class','emb2');
  const small=feats.filter(f=>f.properties.s==='s'&&d3.geoArea(f)<2e-5);
  dots=gMap.selectAll('.dot').data(small).join('circle').attr('class','dot').attr('r',2.8);
  on(dots);
  gMap.append('path').attr('class','ov-t');gMap.append('path').attr('class','ov-a');
+ gMap.append('path').attr('class','grain').attr('fill','url(#gGrain)');
  gMap.append('path').attr('class','shade').attr('fill','url(#gShade)');
  gMap.append('g').attr('class','lbls');
  globeInit();
@@ -378,7 +386,7 @@ function cardCanvas(){
  const em=empires(),ks=Object.keys(em),last=LOG[LOG.length-1];
  const L=Object.entries(em).filter(([,t])=>t.length>=3).map(([e,t])=>({e,c:d3.geoCentroid(byN[t.reduce((a,b)=>area[a]>area[b]?a:b)])}));
  return makeCard({feats,dots:feats.filter(f=>f.properties.s==='s'&&d3.geoArea(f)<2e-5),
-  fill:f=>f.properties.s==='s'?colOf(owner(f.properties.n)):'#cdbf9c',
+  fill:f=>f.properties.s==='s'?colOf(owner(f.properties.n)):'#3d372d',
   mesh:topojson.mesh(topo,geoms,(a,b)=>a!==b&&owner(a.properties.n)!==owner(b.properties.n)),
   hi:last&&last.a&&!G.winner&&em[last.a]?topojson.merge(topo,terrs(last.a).map(n=>byN[n].g)):null,
   labels:L,left:ks.length,

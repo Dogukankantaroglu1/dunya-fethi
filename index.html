@@ -126,19 +126,22 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 #hLive{margin-top:8px}
 .launch{background:var(--ink);color:var(--bg);border-radius:20px;padding:20px;display:grid;gap:4px}.launch small{opacity:.7;font-size:13px}.launch b{font-size:34px;letter-spacing:-.02em;line-height:1.1}.launch p{margin:6px 0 0;font-size:15px;opacity:.85}.launch a.share{background:var(--bg);color:var(--ink)}
 
-/* parchment map (c. 1453) */
-#mapwrap{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 45%,#f6ecd3 0%,#ead9b2 60%,#d6bd8a 100%) !important}
-.sphere{fill:#c3cfbd}
-.grat{fill:none;stroke:#7a5a35;stroke-opacity:.28;stroke-width:.5px;stroke-dasharray:2 3}
-.t{stroke:#6b4f32;stroke-opacity:.38}
-.dot{stroke:#5a3e23}
-.emb{stroke:#3b2a1a;stroke-opacity:.8;stroke-width:1.1px}
-.lbl{font:400 13px 'IM Fell English',Georgia,serif;fill:#3b2a1a;stroke:#f3e7c9;stroke-opacity:.9;letter-spacing:.02em}
-.ov-a{stroke:#a3271b}
-.ov-t{stroke:#3b2a1a}
+/* realm map: medieval grand-strategy look */
+#mapwrap{background:radial-gradient(ellipse at 50% 45%,#2a3640 0%,#141b21 62%,#0a0e12 100%) !important}
+.halo{fill:none;stroke:#7fb0c4;stroke-opacity:.18;stroke-width:7px;pointer-events:none}
+.sphere{fill:url(#gSea)}
+.grat{fill:none;stroke:#a9cfdb;stroke-opacity:.12;stroke-width:.5px}
+.t{stroke:#120c07;stroke-opacity:.55;stroke-width:.6px}
+.dot{stroke:#120c07}
+.emb{stroke:#120c07;stroke-opacity:.92;stroke-width:2.1px}
+.emb2{fill:none;stroke:#ffe9b8;stroke-opacity:.22;stroke-width:.6px;vector-effect:non-scaling-stroke;pointer-events:none;stroke-linejoin:round}
+.grain{pointer-events:none;mix-blend-mode:multiply;opacity:.28}
+.lbl{font:600 11px 'IM Fell English',Georgia,serif;fill:#f4e7c5;stroke:#1a120b;stroke-opacity:.9;stroke-width:3px;letter-spacing:.09em}
+.ov-a{stroke:#ffcf5a;stroke-width:2.6px}
+.ov-t{stroke:#f4e7c5}
+#map .t.off{fill:#3d372d}
 header h1{font-family:'IM Fell English',Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:0}
 .news .yr{font-family:'IM Fell English',Georgia,serif;font-weight:400;font-size:15px;background:#7a4a24;color:#f6ecd3}
-#map .t.off{fill:#cdbf9c}
 #kTop{display:inline-block;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .gcv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
 </style>
